@@ -252,14 +252,33 @@ pip install "accelerate==1.12.0" "bitsandbytes==0.46.1" icecream
 
 # trellis
 cd /apdcephfs/private_xt/dev_workspace/scene_create
-
 mkdir -p checkpoints/trellis checkpoints/dinov2 checkpoints/rembg
 
+# 下载 权重
 hf download microsoft/TRELLIS-image-large --local-dir checkpoints/trellis/TRELLIS-image-large
 curl -L https://dl.fbaipublicfiles.com/dinov2/dinov2_vitl14/dinov2_vitl14_reg4_pretrain.pth -o checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth
 curl -L https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx -o checkpoints/rembg/u2net.onnx
 
-pip install "spconv-cu118==2.3.8" "rembg==2.0.61" "onnxruntime==1.20.1" "xatlas==0.0.9" "numpy==1.26.4"
+pip install --timeout 600 --retries 10 \
+  "rembg==2.0.61" \
+  "onnxruntime==1.20.1" \
+  "opencv-python-headless==4.11.0.86" \
+  "xatlas==0.0.9" \
+  "numpy==1.26.4"
+pip install --timeout 600 --retries 10 "spconv-cu118==2.3.8"  -i https://mirrors.tencent.com/pypi/simple
+  
+# nvdiffrast
+export CC="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-cc"
+export CXX="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-c++"
+export CUDA_HOME=/usr/local/cuda
+export TORCH_CUDA_ARCH_LIST=7.5
+export MAX_JOBS=2
+python -m pip install --no-build-isolation "git+https://github.com/NVlabs/nvdiffrast.git"
+
+git clone https://github.com/MaxtirError/FlexiCubes.git third_parts/TRELLIS/trellis/representations/mesh/flexicubes
+
+git -C third_parts/TRELLIS/trellis/representations/mesh/flexicubes checkout 815e075a2a400d06c48d94c347674344ed6ae5c5
+
 ```
 
 conda中安装gcc 11
