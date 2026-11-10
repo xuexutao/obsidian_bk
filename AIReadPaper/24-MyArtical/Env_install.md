@@ -249,4 +249,30 @@ pip install "pandas==2.2.3" "opencv-python==4.11.0.86" "numpy==1.26.4"
 
 
 pip install "accelerate==1.12.0" "bitsandbytes==0.46.1"
+
+
+```
+
+conda中安装gcc 11
+```bash
+conda install -n scene_create -c conda-forge \
+  gcc_linux-64=11 gxx_linux-64=11
+  
+conda activate scene_create
+
+export CC="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-cc"
+export CXX="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-c++"
+export CUDA_HOME=/usr/local/cuda
+export TORCH_CUDA_ARCH_LIST=7.5
+export MAX_JOBS=2
+
+"$CC" --version
+"$CXX" --version
+
+cd /apdcephfs/private_xt/dev_workspace/scene_create/third_parts/MaskGaussian
+rm -rf submodules/*/build
+
+python -m pip install --no-build-isolation ./submodules/mask-diff-gaussian-rasterization
+python -m pip install --no-build-isolation ./submodules/diff-gaussian-rasterization
+python -m pip install --no-build-isolation ./submodules/simple-knn
 ```
