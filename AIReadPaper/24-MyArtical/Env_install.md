@@ -243,7 +243,7 @@ pip install "accelerate==1.12.0" "bitsandbytes==0.46.1" icecream
 cd /apdcephfs/private_xt/dev_workspace/scene_create
 mkdir -p checkpoints/trellis checkpoints/dinov2 checkpoints/rembg
 
-# 下载 权重
+# 下载权重
 hf download microsoft/TRELLIS-image-large --local-dir checkpoints/trellis/TRELLIS-image-large
 curl -L https://dl.fbaipublicfiles.com/dinov2/dinov2_vitl14/dinov2_vitl14_reg4_pretrain.pth -o checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth
 curl -L https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx -o checkpoints/rembg/u2net.onnx
@@ -257,6 +257,7 @@ pip install --timeout 600 --retries 10 \
   easydict
 pip install --timeout 600 --retries 10 "spconv-cu118==2.3.8"  -i https://mirrors.tencent.com/pypi/simple
 pip install --timeout 600 --retries 10 --no-deps "xformers==0.0.27.post2" --index-url https://download.pytorch.org/whl/cu118
+pip install --timeout 600 --retries 10 "git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8"
 
 # nvdiffrast
 export CC="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-cc"
