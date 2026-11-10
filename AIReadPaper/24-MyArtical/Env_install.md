@@ -258,6 +258,8 @@ mkdir -p checkpoints/trellis checkpoints/dinov2 checkpoints/rembg
 hf download microsoft/TRELLIS-image-large --local-dir checkpoints/trellis/TRELLIS-image-large
 curl -L https://dl.fbaipublicfiles.com/dinov2/dinov2_vitl14/dinov2_vitl14_reg4_pretrain.pth -o checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth
 curl -L https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx -o checkpoints/rembg/u2net.onnx
+
+pip install "spconv-cu118==2.3.8" "rembg==2.0.61" "onnxruntime==1.20.1" "xatlas==0.0.9" "numpy==1.26.4"
 ```
 
 conda中安装gcc 11
