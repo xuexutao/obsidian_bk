@@ -248,4 +248,5 @@ pip install "pandas==2.2.3" "opencv-python==4.11.0.86" "numpy==1.26.4"
 # pip install git+https://github.com/nerfstudio-project/gsplat.git@0b4dddf04cb687367602c01196913cde6a743d70
 
 
+pip install "accelerate==1.12.0" "bitsandbytes==0.46.1"
 ```
