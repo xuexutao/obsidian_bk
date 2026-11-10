@@ -240,7 +240,12 @@ hf auth login # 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
 
 
 # da3
-pip install "moviepy==1.0.3" addict opencv-python "numpy<2" matplotlib imageio pycolmap
+pip install "moviepy==1.0.3" addict "numpy<2" imageio pycolmap
 pip install evo e3nn uvicorn open3d requests typer pillow fastapi
+pip install "pandas==2.2.3" "opencv-python==4.11.0.86" "numpy==1.26.4"
+
+
+# pip install git+https://github.com/nerfstudio-project/gsplat.git@0b4dddf04cb687367602c01196913cde6a743d70
+
 
 ```
