@@ -258,6 +258,7 @@ pip install --timeout 600 --retries 10 \
 pip install --timeout 600 --retries 10 "spconv-cu118==2.3.8"  -i https://mirrors.tencent.com/pypi/simple
 pip install --timeout 600 --retries 10 --no-deps "xformers==0.0.27.post2" --index-url https://download.pytorch.org/whl/cu118
 pip install --timeout 600 --retries 10 "git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8"
+pip install --timeout 600 --retries 10 pyvista pymeshfix igraph "numpy==1.26.4"
 
 # nvdiffrast
 export CC="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-cc"
