@@ -226,28 +226,17 @@ conda activate scene_create
 # install torch
 pip install loguru
 pip install torch==2.4.0 torchvision==0.19.0 torchaudio==2.4.0 --index-url https://download.pytorch.org/whl/cu118
-
 pip install plyfile==1.1.3 pyyaml scipy trimesh
-
-python main.py --help
-
-
 pip install setuptools==75.8.0
 pip install "huggingface-hub==0.36.2" "transformers==4.57.3" "diffusers==0.36.0" "timm>=1.0.17" "numpy>=1.26,<2" "tqdm" "ftfy==6.1.1" "regex" "iopath>=0.1.10" "typing_extensions" einops psutil pycocotools omegaconf
 
 # download sam3
 hf auth login # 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
 
-
 # da3
 pip install "moviepy==1.0.3" addict "numpy<2" imageio pycolmap
 pip install evo e3nn uvicorn open3d requests typer pillow fastapi
 pip install "pandas==2.2.3" "opencv-python==4.11.0.86" "numpy==1.26.4"
-
-
-# pip install git+https://github.com/nerfstudio-project/gsplat.git@0b4dddf04cb687367602c01196913cde6a743d70
-
-
 pip install "accelerate==1.12.0" "bitsandbytes==0.46.1" icecream
 
 # trellis
@@ -266,7 +255,8 @@ pip install --timeout 600 --retries 10 \
   "xatlas==0.0.9" \
   "numpy==1.26.4"
 pip install --timeout 600 --retries 10 "spconv-cu118==2.3.8"  -i https://mirrors.tencent.com/pypi/simple
-  
+pip install --timeout 600 --retries 10 --no-deps "xformers==0.0.27.post2" --index-url https://download.pytorch.org/whl/cu118
+
 # nvdiffrast
 export CC="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-cc"
 export CXX="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-c++"
