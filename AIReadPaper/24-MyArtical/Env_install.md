@@ -250,6 +250,14 @@ pip install "pandas==2.2.3" "opencv-python==4.11.0.86" "numpy==1.26.4"
 
 pip install "accelerate==1.12.0" "bitsandbytes==0.46.1" icecream
 
+# trellis
+cd /apdcephfs/private_xt/dev_workspace/scene_create
+
+mkdir -p checkpoints/trellis checkpoints/dinov2 checkpoints/rembg
+
+hf download microsoft/TRELLIS-image-large --local-dir checkpoints/trellis/TRELLIS-image-large
+curl -L https://dl.fbaipublicfiles.com/dinov2/dinov2_vitl14/dinov2_vitl14_reg4_pretrain.pth -o checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth
+curl -L https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx -o checkpoints/rembg/u2net.onnx
 ```
 
 conda中安装gcc 11
