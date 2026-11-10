@@ -253,7 +253,8 @@ pip install --timeout 600 --retries 10 \
   "onnxruntime==1.20.1" \
   "opencv-python-headless==4.11.0.86" \
   "xatlas==0.0.9" \
-  "numpy==1.26.4"
+  "numpy==1.26.4" \
+  easydict
 pip install --timeout 600 --retries 10 "spconv-cu118==2.3.8"  -i https://mirrors.tencent.com/pypi/simple
 pip install --timeout 600 --retries 10 --no-deps "xformers==0.0.27.post2" --index-url https://download.pytorch.org/whl/cu118
 
