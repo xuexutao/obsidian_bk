@@ -227,7 +227,15 @@ conda activate scene_create
 pip install loguru
 pip install torch==2.4.0 torchvision==0.19.0 torchaudio==2.4.0 --index-url https://download.pytorch.org/whl/cu118
 
-pip install plyfile pyyaml scipy trimesh
+pip install plyfile==1.1.3 pyyaml scipy trimesh
 
 python main.py --help
+
+
+pip install setuptools==75.8.0
+pip install "huggingface-hub==0.36.2" "transformers==4.57.3" "diffusers==0.36.0" "timm>=1.0.17" "numpy>=1.26,<2" "tqdm" "ftfy==6.1.1" "regex" "iopath>=0.1.10" "typing_extensions" einops psutil pycocotools
+
+# download sam3
+hf auth login # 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
+
 ```
