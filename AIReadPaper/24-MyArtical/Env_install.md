@@ -233,9 +233,14 @@ python main.py --help
 
 
 pip install setuptools==75.8.0
-pip install "huggingface-hub==0.36.2" "transformers==4.57.3" "diffusers==0.36.0" "timm>=1.0.17" "numpy>=1.26,<2" "tqdm" "ftfy==6.1.1" "regex" "iopath>=0.1.10" "typing_extensions" einops psutil pycocotools
+pip install "huggingface-hub==0.36.2" "transformers==4.57.3" "diffusers==0.36.0" "timm>=1.0.17" "numpy>=1.26,<2" "tqdm" "ftfy==6.1.1" "regex" "iopath>=0.1.10" "typing_extensions" einops psutil pycocotools omegaconf
 
 # download sam3
 hf auth login # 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
+
+
+# da3
+pip install "moviepy==1.0.3" addict opencv-python "numpy<2" matplotlib imageio pycolmap
+pip install evo e3nn uvicorn open3d requests typer pillow fastapi
 
 ```
