@@ -1,19 +1,34 @@
 # VMem 来源记录
 
-- 获取日期：2026-10-15
+- 论文材料获取日期：2026-10-15
+- 代码与权重复核日期：2026-11-11
 - arXiv：<https://arxiv.org/abs/2506.18903>
-- 官方 PDF：<https://arxiv.org/pdf/2506.18903> → `paper.pdf`（最新 v3）
-- 官方源码：<https://arxiv.org/e-print/2506.18903> → `source.tar`，解包于 `tex/`
-- 项目页：<https://v-mem.github.io>
+- 官方 PDF：<https://arxiv.org/pdf/2506.18903> → `sources/paper.pdf`（v3）
+- 官方 TeX 源码：<https://arxiv.org/e-print/2506.18903> → `sources/source.tar`，解包于 `sources/tex/`
+- 项目页：<https://v-mem.github.io/>
+- 官方代码：<https://github.com/runjiali-rl/vmem>
+- 审计 commit：`39291e4f272f6b4f270691d930926ab5930f942e`（2025-07-25；2026-11-11 以 `git ls-remote` 核验为 `main`/`HEAD`）
+- 官方权重：<https://huggingface.co/liguang0115/vmem>；CUT3R：<https://huggingface.co/liguang0115/cut3r>
 
-| 本地文件 | 原始文件 | 论文位置 | 获取方式 | 用途 |
+| 本地文件 | 材料类型 | 原始来源/位置 | 获取日期 | 用途 |
 |---|---|---|---|---|
-| `../figures/01-teaser.png` | `tex/imgs/vmem_teaser.pdf` | Figure 1，PDF p.1 | arXiv 源码原始矢量图转 216 DPI PNG | 展示有/无记忆的长轨迹一致性 |
-| `../figures/02-method.png` | `tex/imgs/vmem_method.pdf` | Figure 2，PDF p.3 | arXiv 源码原始矢量图转 216 DPI PNG | 完整读写与生成闭环 |
-| `../figures/03-memory-index.png` | `tex/imgs/vmem_spatial_memory.pdf` | Figure 4，PDF p.5 | arXiv 源码原始矢量图转 216 DPI PNG | Surfel 索引读写细节 |
-| `../figures/04-results.png` | `tex/imgs/vmem_long-term_comparison_figure.pdf` | Figure 6，PDF p.8 | arXiv 源码原始矢量图转 216 DPI PNG | ≥400 帧 cycle trajectory 定性比较 |
+| `sources/paper.pdf` | 论文 PDF | arXiv v3 | 2026-10-15 | 精读主来源 |
+| `figures/01-teaser.png` | 官方论文图 | `sources/tex/imgs/vmem_teaser.pdf`，Figure 1，PDF p.1 | 2026-10-15 | 长轨迹一致性 |
+| `figures/02-method.png` | 官方论文图 | `sources/tex/imgs/vmem_method.pdf`，Figure 2，PDF p.3 | 2026-10-15 | 读写与生成闭环 |
+| `figures/03-memory-index.png` | 官方论文图 | `sources/tex/imgs/vmem_spatial_memory.pdf`，Figure 4，PDF p.5 | 2026-10-15 | Surfel 索引读写 |
+| `figures/04-results.png` | 官方论文图 | `sources/tex/imgs/vmem_long-term_comparison_figure.pdf`，Figure 6，PDF p.8 | 2026-10-15 | ≥400 帧 cycle 定性比较 |
+| `sources/vmem-inference.yaml` | 官方推理配置原文 | 仓库 `configs/inference/inference.yaml`，commit `39291e4` | 2026-11-11 | 默认/推荐命令真实形状与超参 |
+| `sources/cut3r-runtime-model.yaml` | 官方内嵌配置摘录 | 仓库 `extern/CUT3R/config/dpt_512_vary_4_64.yaml`，commit `39291e4` | 2026-11-11 | CUT3R runtime 架构与分辨率 |
+
+## 代码审计范围
+
+人工回读的主要文件：`README.md`、`app.py`、`navigation.py`、`configs/inference/inference.yaml`、`modeling/pipeline.py`、`modeling/network.py`、`modeling/sampling.py`、`modeling/modules/{autoencoder,conditioner,layers,transformer}.py`、`utils/util.py`、`extern/CUT3R/surfel_inference.py`、`extern/CUT3R/src/dust3r/{inference,model}.py` 与 CUT3R runtime config。
+
+HF 官方 API 文件树显示：VMem 仓库只有 `README.md`、`.gitattributes`、`vmem_weights.pth`（5,056,346,672 bytes），没有 `config.json`、generation config 或 LoRA adapter；CUT3R checkpoint 为 3,173,761,006 bytes。VMem raw 文件与权重要求授权登录，因此未复制权重或受限模型卡到附件目录。
 
 ## 说明
 
-- 四张图均为官方 arXiv v3 源码中的完整矢量原图。
-- 定量数字复核自 `tex/tables/long-term-benchmark.tex`、`cycle_result.tex`、`tank_results.tex`、`ablation.tex`。
+- 四张图均来自官方 arXiv v3 源码中的完整矢量原图。
+- 定量数字复核自 `sources/tex/tables/long-term-benchmark.tex`、`cycle_result.tex`、`tank_results.tex`、`ablation.tex`。
+- `cut3r-runtime-model.yaml` 是与 VMem 推理直接相关的官方 CUT3R config 摘录，不是自造模型配置；完整原文件仍可在上述 commit 中追溯。
+- 未使用任何二手仓库判定官方实现；第三方页面只作搜索线索，正文结论均由论文、项目页、官方 GitHub/HF 与源码复核。

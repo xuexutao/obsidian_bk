@@ -130,7 +130,7 @@ $N_\theta$ 是扩散 Transformer。直觉上，它学习从不同噪声程度沿
 
 ### 4.1 Stage 1：Diffusion Forcing 与 chunk-wise 自回归
 
-双向视频 diffusion 可同时看整段视频，不能直接做无限流式生成。WorldPlay 把视频切为 **4 个 VAE latents / 16 帧**一组的 chunk，并做两处改变：
+双向视频 diffusion 可同时看整段视频，不能直接做无限流式生成。WorldPlay 把视频切为 <span style="color: red">**4 个 VAE latents / 16 帧**一组的 chunk</span>，并做两处改变：
 
 1. **不同 chunk 独立加不同噪声级别**，即 Diffusion Forcing。模型在同一训练样本中同时面对干净历史、部分去噪状态和高噪声未来，从而把连续扩散去噪与 next-chunk prediction 结合起来。
 2. **双向 self-attention 改为 block-causal attention**：chunk 内仍可双向建模局部运动；chunk 间只看过去，满足在线生成因果性。

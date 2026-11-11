@@ -9,13 +9,14 @@ doi: null
 source: https://arxiv.org/abs/2508.13009
 project: https://matrix-game-v2.github.io/
 code: https://github.com/SkyworkAI/Matrix-Game/tree/main/Matrix-Game-2
+code_commit: 51913b2bfa78a6d54de912b8348b1d318f4d36e2
 tags:
   - World-Models
   - Interactive-Video
   - Self-Forcing
   - Real-Time-Generation
 created: 2026-09-04
-updated: 2026-09-04
+updated: 2026-11-11
 ---
 
 # Matrix-Game 2.0：实时流式交互世界模型
@@ -26,6 +27,7 @@ updated: 2026-09-04
 - **版本**：arXiv v4，Technical Report
 - **模型**：1.8B 参数，基于 SkyReels-V2-I2V-1.3B / Wan 2.1 架构
 - **核心资源**：[论文](https://arxiv.org/abs/2508.13009) · [项目页](https://matrix-game-v2.github.io/) · [代码](https://github.com/SkyworkAI/Matrix-Game/tree/main/Matrix-Game-2) · [权重](https://huggingface.co/Skywork/Matrix-Game-2.0)
+- **代码开放结论**：官方代码已开源，但开放范围是模型定义、普通/交互式流式推理、配置与权重；基础训练、ODE pair 生成、Self-Forcing/DMD 训练、UE/GTA 数据生产和论文完整评测链路未开放。
 
 ## 一句话结论
 
@@ -270,6 +272,153 @@ Matrix-Game 2.0 说明，实时世界模型不是单一算法突破，而是**�
 
 ---
 
-## 10. 材料来源
+## 10. 代码级实现
 
-完整来源、图表追溯与资料缺口见：[sources.md](assets/Matrix-Game%202.0%20-%20实时流式交互世界模型/sources.md)。本地保存官方 PDF：`assets/Matrix-Game 2.0 - 实时流式交互世界模型/sources/paper.pdf`。
+### 10.1 仓库开放范围与入口映射
+
+本节审计官方仓库 `SkyworkAI/Matrix-Game` 的 `Matrix-Game-2/` 子目录，固定到 commit `51913b2bfa78a6d54de912b8348b1d318f4d36e2`（2026-10-29，MIT）。结论应先限定可信范围：仓库公开了**可加载权重的模型结构、普通批量推理、命令行交互式 streaming 推理、Wan VAE/CLIP 包装、因果注意力、动作模块、scheduler 与配置**；没有 foundation training、ODE trajectory pair 生成、Self-Forcing rollout、DMD real/fake teacher 优化、UE/GTA 数据采集、数据清洗和论文完整 benchmark 脚本。因此下文能代码级复原的是**发布版推理图**，不能把 `_forward_train` 这个模型前向函数误写成已开放训练系统。
+
+Hugging Face 同时提供三份 diffusion 权重：`base_model/diffusion_pytorch_model.safetensors`（约 3.65 GB）、`base_distilled_model/base_distill.safetensors`（约 6.48 GB）和 `templerun_distilled_model/templerun_7dim_onlykey.safetensors`（约 6.03 GB），另有 Wan VAE、CLIP 与 tokenizer。官方 README 所说“两种预训练模型”对应 universal 与 TempleRun 的可用场景入口；HF 中额外保留了 foundation/base 权重，但仓库没有给出从该权重训练 distilled checkpoint 的脚本。
+
+| 论文模块 | 代码文件 / 类 | 推荐运行方式 | 产物与开放边界 |
+|---|---|---|---|
+| 普通自回归推理 | `inference.py` / `InteractiveGameInference` | README 的 `python inference.py ... --num_output_frames 150 --seed 42` | 随机动作轨迹的 MP4；`150` 实为 latent 帧数 |
+| 交互式流式推理 | `inference_streaming.py` / `CausalInferenceStreamingPipeline` | README 的 `python inference_streaming.py ... --seed 42` | 每个 latent chunk 从 stdin 读一次键鼠动作并重写当前 MP4；不是图形事件循环或服务端 |
+| 三步因果 rollout | `pipeline/causal_inference.py` / `CausalInferencePipeline.inference` | universal YAML + distilled universal checkpoint | 每 3 latent 帧做 3 次去噪，再做 1 次 clean-context cache 写入 |
+| 因果 DiT | `wan/modules/causal_model.py` / `CausalWanModel` | 由 `WanDiffusionWrapper.from_config` 构造 | 30 层、宽 1536、12 头、FFN 8960 |
+| 滚动注意力 | `CausalWanSelfAttention` | `local_attn_size=6` | 视觉 K/V 固定为最近 6 个 latent 帧 |
+| 键鼠动作 | `wan/modules/action_module.py` / `ActionModule` | universal：4 维键盘 + 2 维鼠标；TempleRun：7 维键盘 | distilled config 仅在 block 0–14 注入动作 |
+| Flow Matching 调度 | `utils/scheduler.py` / `FlowMatchScheduler` | `shift=5.0`，YAML 指定离散步 | 将 flow prediction 转成 $x_0$，中间步重新加随机噪声 |
+| 条件编码 | `wan/vae/wanx_vae.py` 与 `wanx_vae_src/{vae,clip}.py` | Wan2.1 VAE + ViT-H/14 CLIP | 首图的 latent 条件与 257 个图像 token |
+| 增量 VAE 解码 | `demo_utils/vae_block3.py` / `VAEDecoderWrapper` | 每个 3-latent chunk 解码 | 32 组 causal-conv feature cache；未开放训练 |
+
+推荐 universal 路径使用仓库内 `configs/inference_yaml/inference_universal.yaml`，而不是只看 Python 默认值。README 推荐 `seed=42`，但 argparse 默认是 `0`；README 要求显式传 `checkpoint_path`，而参数默认是空字符串，若漏传就不会加载发布权重。普通入口的 `num_output_frames=150` 与 streaming 入口的 `max_num_output_frames=360` 都是 **latent 帧数**，并非最终 RGB 帧数（`inference.py:19-28`、`inference_streaming.py:20-28`）。YAML 中当前真正参与执行的是 `denoising_step_list`、`warp_denoising_step`、`num_frame_per_block`、`context_noise`、`mode` 和 `model_kwargs`；`image_or_video_shape=[1,16,15,44,80]`、`ts_schedule`、`mixed_precision` 与 YAML 自带 `seed` 没有被两个入口读取，实际长度、dtype 和随机种子由入口脚本决定。
+
+### 10.2 官方推荐 universal 配置的全链路张量总表
+
+以下固定 $B=1$、RGB 分辨率 $352\times640$、普通推理 `num_output_frames=150`、latent chunk size 3。Wan VAE 的空间压缩为 8，故 latent 空间是 $44\times80$；时间映射为 $F_{rgb}=1+4(F_z-1)$，故 150 个 latent 对应 597 个 RGB 帧。DiT patch 为 $(1,2,2)$，每个 latent 帧产生 $22\times40=880$ token，每个 3-latent chunk 共 2640 token。
+
+| # | 阶段 | 关键输入（具体形状） | 关键输出（具体形状） | 依据 |
+|---:|---|---|---|---|
+| 1 | 首图预处理 | PIL 图像 | `[1,3,1,352,640]`，bf16，范围 `[-1,1]` | `inference.py:41-45,98-100` |
+| 2 | 构造全长图像条件 | 首图 + 596 个零 RGB 帧 | `[1,3,597,352,640]` | `inference.py:101-105` |
+| 3 | Wan VAE encode | `[1,3,597,352,640]` | `img_cond=[1,16,150,44,80]` | 时间式 $1+4(150-1)=597$ |
+| 4 | I2V concat 条件 | 4 通道 mask + 16 通道 image latent | `cond_concat=[1,20,150,44,80]` | `inference.py:106-108` |
+| 5 | CLIP 图像条件 | `[1,3,1,352,640]` resize 到 224 | `visual_context=[1,257,1280]`，映射后 `[1,257,1536]` | ViT-H/14：$16^2+1=257$；`clip.py:530-548` |
+| 6 | 初始噪声 | RNG | `[1,16,150,44,80]` | `inference.py:110-112` |
+| 7 | 动作序列 | 597 个 RGB 时刻 | keyboard `[1,597,4]`；mouse `[1,597,2]` | `conditions.py:40-113` |
+| 8 | 当前 latent chunk | noise + 对应 condition | noisy `[1,16,3,44,80]`；cond `[1,20,3,44,80]` | `causal_inference.py:245-275` |
+| 9 | DiT patch embedding | concat `[1,36,3,44,80]` | `[1,1536,3,22,40]` → tokens `[1,2640,1536]` | `causal_model.py:661-667` |
+| 10 | 时间调制 | timestep `[1,3]` | block modulation `[1,3,6,1536]` | `causal_model.py:670-673` |
+| 11 | 主干 self-attention | tokens `[1,2640,1536]` | Q/K/V `[1,2640,12,128]`；输出同 tokens | 1536 / 12 = 128 |
+| 12 | DiT head | `[1,2640,1536]` | patch 输出 `[1,2640,64]` → flow `[1,16,3,44,80]` | $16\times1\times2\times2=64$ |
+| 13 | $x_0$ 预测 | flow + noisy chunk | `denoised_pred=[1,16,3,44,80]` | `wan_wrapper.py:177-182` |
+| 14 | 增量 VAE decode | 转置后 `[1,3,16,44,80]` | 首 chunk 推断为 `[1,9,3,352,640]`，后续每 chunk `[1,12,3,352,640]` | 首 latent 产 1 帧，后续 latent 各产 4 帧 |
+| 15 | 最终视频 | 50 个 chunk 拼接 | `[1,597,3,352,640]` → uint8 MP4 | `inference.py:138-153` |
+
+这里第 14 行明确标为**由 causal VAE 代码与总帧公式联合推断**：代码没有直接写死 `9/12`，但 `VAEDecoderWrapper` 逐 latent 解码，两个 temporal upsample 层通过 cache 让第一个 latent 对应 1 帧、之后每个 latent 对应 4 帧；总数与入口明确计算的 597 帧一致。
+
+### 10.3 逐模块拆解
+
+#### 10.3.1 首图、VAE latent 与 CLIP 条件
+
+**输入输出与内部张量流。** 入口先中心裁剪并 resize 到 $352\times640$，得到 `[1,3,1,352,640]`。为一次性取得整段 I2V 条件，它在时间维补 596 个零帧，VAE encode 得到 `[1,16,150,44,80]`；再把仅第一 latent 有效的 4 通道 mask 与 16 通道 latent 拼成 `[1,20,150,44,80]`。同一首图进入 CLIP ViT-H/14，224/14=16，故保留 CLS 与 256 patch token，得到 `[1,257,1280]`，再由 `MLPProj(1280,1536)` 对齐 DiT 宽度。
+
+**为什么这么设计。** 20 条件通道与 16 个 noisy latent 通道拼成 `in_dim=36`，恰好复用 Wan I2V 的 patch embedding 接口；CLIP token 则通过每层图像 cross-attention 提供高层语义与首图身份。像素级图像条件负责局部结构，CLIP 负责全局外观，两者互补。
+
+**关键超参。** VAE `z_dim=16`、空间倍率 8、时间倍率 4；VAE encode 使用 tile `[44,80]`、stride `[23,38]`；CLIP image size 224、patch 14、视觉宽度 1280、视觉层数 32，但 `encode_video(..., use_31_block=True)` 取最后一层前的 token。DiT cross-attention cache 固定 `[1,257,12,128]`（`inference.py:98-117`、`wanx_vae.py:41-44`、`clip.py:530-548`）。
+
+**代码与论文的差异。** 论文把系统描述为持续从首图流式生成；发布代码却在开始生成前按目标总长度构造整段零像素视频并一次性 VAE encode。150-latent 路径中该 bf16 像素条件张量约 769.6 MiB；streaming 默认 360 latent 时为 `[1,3,1437,352,640]`，仅这一张量约 1.81 GiB。因此模型侧 KV 是定长的，但发布脚本的初始化内存仍随 `max_num_output_frames` 增长。
+
+#### 10.3.2 Causal DiT、patchify 与 block-wise 因果性
+
+**输入输出与内部张量流。** 每个 chunk 将 `[1,16,3,44,80]` noisy latent 与 `[1,20,3,44,80]` 条件拼为 `[1,36,3,44,80]`。`Conv3d(kernel=stride=(1,2,2))` 输出 `[1,1536,3,22,40]`，展平为 `[1,2640,1536]`。30 个 block 依次执行 AdaLN 调制的 self-attention、257-token 图像 cross-attention、可选动作模块和 1536→8960→1536 FFN；head 将每 token 映射到 64 维，再 unpatchify 回 `[1,16,3,44,80]`（`causal_model.py:428-447,661-733,877-882`）。
+
+**为什么这么设计。** 时间 patch 保持 1，可让 cache 以 latent 帧为最小淘汰单位；空间 patch 2×2 把每帧 token 从 $44\times80=3520$ 降到 880，使 6 帧历史为 5280 token。chunk=3 则允许同一 chunk 内三帧双向可见、chunk 间因果，兼顾并行度和响应粒度。
+
+**关键超参。** `dim=1536`、`num_layers=30`、`num_heads=12`、head dim 128、`ffn_dim=8960`、`patch_size=(1,2,2)`、`local_attn_size=6`、`sink_size=0`、`num_frame_per_block=3`、bf16 主干。模型总量官方口径为 1.8B，但仓库/HF config 未给出各模块独立参数量，不能伪造拆分值。
+
+**代码与论文的差异。** 论文展示 block-wise causal attention；推理代码真正走的是显式 K/V cache 分支，训练式 flex-attention mask 只在无 cache 的 `_forward_train` 中构造。仓库虽保留 `_forward_train`，却没有 dataloader、optimizer、loss、teacher/fake-teacher 或训练入口，不能据此宣称训练代码已开源。
+
+#### 10.3.3 键盘与鼠标动作编码
+
+**输入输出与内部张量流。** universal 键盘是 `[1,N_{rgb},4]` 多热向量，鼠标是 `[1,N_{rgb},2]` 连续相机增量。对每个 latent，动作模块看 `windows_size × vae_time_compression_ratio = 3×4=12` 个 RGB 动作时刻。当前 3-latent chunk 中，mouse window 先形成 `[1,3,12,2]`，扩到 880 个空间位置后为 `[880,3,24]`，与视觉 `[880,3,1536]` 拼为 `[880,3,1560]`，经 MLP 得到 `[880,3,1024]`，再做 16 头、每头 64 维的 temporal attention。keyboard 逐帧 4→128 embedding，12 帧拼为 1536 维，K/V 投影成 `[1,3,16,64]`；视觉 query 从 `[1,2640,1536]` 投影并按空间重排为 `[880,3,16,64]`（`action_module.py:202-239,335-375`）。
+
+**为什么这么设计。** 鼠标代表连续视角速度，对每个空间位置做短时 self-attention有利于将相机运动写入整幅 latent；键盘是低维离散控制，用动作作 K/V、视觉 token 作 query 的 cross-attention 更直接。12 个 RGB 时刻恰好覆盖 3 个 latent 时间单位，并与 VAE 的 4 倍时间压缩对齐。
+
+**关键超参。** universal 为 keyboard dim 4、mouse dim 2；TempleRun 为 keyboard dim 7 且禁用 mouse。两者动作注意力均为 16 头×64=1024，keyboard/mouse hidden 1024，RoPE 维度分配 `[8,28,28]`，`rope_theta=256`。distilled config 只在 blocks 0–14 放动作模块，foundation config 则在 0–29 全放。
+
+**代码与论文的差异。** 论文称帧级键鼠控制，但 streaming CLI 每生成一个 **3-latent chunk** 才读一次动作，并把该动作重复到首 chunk 的 9 个、后续 chunk 的 12 个 RGB 时刻（`causal_inference.py:14-97,547-552`）。因此开放 demo 的交互粒度约为 12 RGB 帧，而不是每个输出帧都可独立输入；它验证了动作条件模型，不是生产级低延迟输入管线。
+
+#### 10.3.4 视觉、动作与图像 cross-attention cache
+
+**输入输出与内部张量流。** 视觉 self-attention 的每层 K/V 形状均为 `[1,5280,12,128]`，其中 $5280=6\times880$；30 层约占 928.1 MiB bf16。keyboard cache 每层 `[1,6,16,64]`，30 层约 0.7 MiB；mouse cache 每层 `[880,6,16,64]`，30 层约 618.8 MiB；图像 cross-attention cache 每层 `[1,257,12,128]`，30 层约 45.2 MiB。四类合计约 1.56 GiB bf16，不含模型权重、激活和 VAE cache（`causal_inference.py:334-396`）。
+
+**为什么这么设计。** 每次只为 2640 个新 token 算 query，历史 K/V 不重算；超过 5280 token 时按最旧 latent token 滚动淘汰。动作 cache 以 latent 帧为长度单位，图像条件不变所以一次计算后复用。clean-context pass 会在相同位置覆盖去噪阶段写入的 K/V，使下一个 chunk 看到最终 $x_0$ 而非中间噪声状态。
+
+**关键超参。** local window 6 latent、每 latent 880 token、30 层、主干 12 头×128；动作 16 头×64；无 attention sink。虽然动作只出现在前 15 层，pipeline 仍为 30 层分配 keyboard/mouse cache，因此上面的 618.8 MiB 是实际分配口径，真正被动作模块使用的 mouse cache 约一半。
+
+**代码与论文的差异。** 论文将 6-latent cache 作为固定内存流式生成的核心；这对 DiT K/V 成立，但脚本仍预分配全长 noise/condition/output，并把所有解码 chunk 累积在 `videos` 列表中。streaming 还在每个 chunk 后重新编码当前完整 MP4。因此发布代码是“固定模型注意力窗口 + 有限最大长度的交互 demo”，不是端到端常数内存、无限时长的部署服务。
+
+#### 10.3.5 三步 scheduler 与每 chunk 四次 DiT 前向
+
+**输入输出与内部张量流。** universal YAML 写 `[1000,666,333]`。`warp_denoising_step=true` 时，代码先构造 1000 点、`shift=5` 的 FlowMatch schedule，再用 `1000-label` 反向索引；实际约为 `[1000.00,908.84,713.98]`。每步 DiT 输出 flow $v=\epsilon-x_0$，wrapper 按 $x_0=x_t-\sigma_t v$ 转成 clean prediction；前两步把 $x_0$ 与新采样噪声按下一 $\sigma$ 重新混合，第三步得到最终 chunk（`wan_wrapper.py:82-85,93-118`、`scheduler.py:118-176`）。
+
+**为什么这么设计。** 训练目标是 flow matching，发布推理却要直接获得 $x_0$ 供自回归 cache 与 VAE 解码。少步蒸馏把成本压到 3 次主去噪；重新加噪使下一离散噪声级的输入与训练分布一致。额外 clean pass 不产生新帧，只负责将最终上下文写入缓存。
+
+**关键超参。** universal：3 个离散步、shift 5、`sigma_min=0`、`context_noise=0`；TempleRun YAML 是 4 步 `[1000,750,500,250]`，warp 后约 `[1000,937.5,833.33,625]`。两条路径都没有 CFG/unconditional 分支。
+
+**代码与论文的差异。** 论文主结果强调最终 3-step 模型，但公开的 TempleRun 推荐配置仍是 4-step；“3 步”不能无条件推广到所有发布 checkpoint。另一个容易漏算的差异是每 chunk 实际执行 **3 次去噪 + 1 次 clean cache 写入 = 4 次 DiT 前向**，不是总共 3 次。
+
+#### 10.3.6 增量 VAE decoder 与 feature cache
+
+**输入输出与内部张量流。** `VAEDecoderWrapper` 接收 `[1,3,16,44,80]`，转为 `[1,16,3,44,80]` 后逐 latent 调 decoder。代码定义 32 个 causal-conv cache 槽：1 个 `[1,16,2,44,80]`；11 个 `[1,384,2,44,80]`；1 个 `[1,192,2,88,160]`；6 个 `[1,384,2,88,160]`；6 个 `[1,192,2,176,320]`；7 个 `[1,96,2,352,640]`。若全部按 fp16 常驻，形状总量约 1.016 GiB（`demo_utils/constant.py:4-41`）。
+
+**为什么这么设计。** 3D causal convolution若每次只解码新 latent，会缺少跨 chunk 的时间感受野；每层保存最近 2 个 feature frame，即可让增量解码与连续序列解码保持边界一致，又不重算旧 RGB 帧。两次 temporal upsample 将后续每个 latent 展开为 4 个 RGB 帧。
+
+**关键超参。** decoder 基宽 96、通道倍率 `[1,2,4,4]`、每级 2 个 residual block、temporal upsample `[True,True,False]`，输入/输出为 fp16，主干 DiT 为 bf16；decoder 还调用 `torch.compile(mode="max-autotune-no-cudagraphs")`。
+
+**代码与论文的差异。** 论文只把 “Wan2.1 VAE cache” 作为加速项，代码显示它不是单个 latent cache，而是 32 个多尺度 feature cache。另需注意：`ZERO_VAE_CACHE` 在模块导入时先创建默认 float32 零张量，pipeline 随后 `deepcopy` 再逐项设为 `None`；这些零值并未作为有效状态使用，却会带来显著 host RAM/瞬时复制开销。这是发布实现细节，不应反推为论文算法要求。
+
+### 10.4 推理计算账
+
+| 项目 | 普通推荐路径（150 latent） | streaming 默认上限（360 latent） |
+|---|---:|---:|
+| 最终 RGB 帧数 | 597 | 1437 |
+| 3-latent chunks | 50 | 120 |
+| 主去噪 DiT 前向 | 150 | 360（universal 3-step） |
+| clean-cache DiT 前向 | 50 | 120 |
+| DiT 总前向 | **200** | **480** |
+| 30 层 transformer block 执行 | 6000 | 14400 |
+| 前 15 层 action module 执行 | 3000 | 7200 |
+| 每次 query token | 2640 | 2640 |
+| 历史 self-attention K/V 上限 | 5280 token / 层 | 5280 token / 层 |
+| 初始全长像素条件（bf16，仅张量值） | 约 769.6 MiB | 约 1.81 GiB |
+| 固定四类 attention cache（bf16） | 约 1.56 GiB | 约 1.56 GiB |
+| VAE feature cache（fp16 形状总量） | 约 1.016 GiB | 约 1.016 GiB |
+
+这张账没有把 1.8B 模型权重、CLIP、VAE 权重、编译 workspace、FlashAttention 临时量和 block 激活算入，因此不能用约 2.6 GiB cache 直接估算整卡显存。官方只保证至少 24 GB NVIDIA GPU 可运行，并报告 H100 上 25.15 FPS；代码没有自动输出峰值显存、首 chunk 延迟或 P95 输入到显示延迟。
+
+### 10.5 论文、仓库与 HF 配置的关键差异
+
+1. **HF distilled universal config 不能单独代表发布推理配置。** HF 的 `base_distilled_model/config.json` 写 `_class_name="WanModel"`，且缺少 `local_attn_size` 与 `sink_size`；仓库的 `configs/distilled_model/universal/config.json` 改为 `CausalWanModel`、`local_attn_size=6`、`sink_size=0`。pipeline 明确断言 local attention 不能为 `-1`，所以复现应以仓库 YAML + 仓库 local config + HF 权重组合为准。
+2. **foundation 与 distilled 的动作覆盖不同。** foundation config 在 30 层全放动作模块且 `local_attn_size=-1`；distilled universal 只在前 15 层放动作并启用 6-latent 窗口。这与论文速度消融一致，但 HF base model 本身不是 streaming distilled 模型。
+3. **“输出帧数”命名有歧义。** CLI 的 150/360 是 latent 数，最终是 597/1437 RGB 帧；README 未显式解释这次时间展开。
+4. **“流式”开放的是算法与 CLI demo。** 动作按 chunk 输入，目标长度预先分配，所有视频 chunk 被保留且 MP4 反复重写；长期运行需自行改成事件队列、逐 chunk 编码器和有界输出缓冲。
+5. **训练方法未开放。** 代码中没有论文的 ODE pair、Self-Forcing rollout、DMD 两教师/critic、训练超参编排或数据管线。任何训练复现都只能依据论文另行实现，不能声称官方训练代码可用。
+6. **步数依 checkpoint 而异。** universal 是 3-step，TempleRun 官方 YAML 仍是 4-step；论文的最终 3-step 吞吐不能直接套到 TempleRun 发布路径。
+7. **部分 YAML 字段只是遗留元数据。** `image_or_video_shape` 虽写 15 latent 帧，但普通/streaming 入口分别直接分配 150/360；`ts_schedule`、`mixed_precision` 和 YAML `seed` 也未进入当前调用链。复现时不能把这些字段误当成有效运行参数。
+
+### 10.6 最小复现与二次开发建议
+
+最小可跑路径只选择 universal distilled 权重，避免下载不需要的 foundation/TempleRun checkpoint：准备 `base_distilled_model/base_distill.safetensors`、`Wan2.1_VAE.pth`、`models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth` 与 `xlm-roberta-large/`，使用仓库 `configs/inference_yaml/inference_universal.yaml`。官方环境是 Linux、Python 3.10、CUDA NVIDIA GPU，需额外安装 Apex 与 FlashAttention；PyTorch 至少 2.4，模型依赖 FlexAttention 和 `torch.compile`。先按 README 跑普通入口并显式传 checkpoint、VAE 根目录、`--num_output_frames 150 --seed 42`，确认输出 597 RGB 帧，再跑 streaming。
+
+调试时建议依次缩小风险面：第一，先把 `num_output_frames` 改为能被 3 整除的小值，例如 6 或 12；第二，在 `profile=True` 下记录每 chunk diffusion 时间、峰值显存和首 chunk 编译延迟；第三，打印而不改变 `[36,3,44,80] → 2640×1536 → [16,3,44,80]` 这条主链；第四，验证 cache 的 `local_end_index` 饱和在 5280 token；第五，分别记录 3 次去噪和第 4 次 clean pass，避免把吞吐归因错误。
+
+若要做真正实时产品，应优先替换三处 demo 逻辑而非改模型：把 stdin 动作读取改成带时间戳的事件队列；把一次性 360-latent 像素 padding/encode 改为只生成必要的首图条件表示；把“累积所有帧并重写 MP4”改为增量视频编码和固定长度展示缓冲。训练侧则应明确标为“自行复现”：官方没有开放数据、teacher/fake-teacher 权重组织与 loss pipeline，不能仅凭 `_forward_train` 补造完整训练实现。
+
+---
+
+## 11. 材料来源
+
+完整来源、图表追溯、代码审计文件与资料缺口见：[sources.md](assets/Matrix-Game%202.0%20-%20实时流式交互世界模型/sources.md)。本地保存官方 PDF：`assets/Matrix-Game 2.0 - 实时流式交互世界模型/sources/paper.pdf`；HF 官方配置保存于同级 `sources/`。

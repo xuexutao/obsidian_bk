@@ -9,10 +9,11 @@ version: v3
 venue: ICCV 2025 Highlight
 source: https://arxiv.org/abs/2506.18903
 project: https://v-mem.github.io
-code: null
+code: https://github.com/runjiali-rl/vmem
+code_commit: 39291e4f272f6b4f270691d930926ab5930f942e
 tags: [World-Model, View-Memory, Surfel, Retrieval, Novel-View-Synthesis, SEVA, Interactive-Generation]
 created: 2026-10-15
-updated: 2026-10-15
+updated: 2026-11-11
 ---
 
 # VMem：Surfel 索引视图记忆
@@ -24,6 +25,8 @@ updated: 2026-10-15
 - **任务**：从一张输入图出发，按用户交互指定的相机轨迹，每次生成少量新视图；长时间探索并返回旧区域时保持场景一致
 - **生成器**：SEVA image-set generator；高效版用 LoRA 微调为 $K=4$ 参考视图、$M=4$ 目标视图
 - **几何估计**：CUT3R point map predictor；几何只建立 view index，不直接渲染为最终 RGB
+- **代码**：官方推理/交互 Demo 已开源（MIT），仓库 <https://github.com/runjiali-rl/vmem>；本文审计 commit `39291e4f272f6b4f270691d930926ab5930f942e`（远端 `main`/`HEAD`，核验日期 2026-11-11）
+- **开源边界**：公开 VMem 推理、Gradio app、surfel memory 与内嵌 CUT3R 源码；未公开 VMem/SEVA 的训练与评测入口、LoRA 注入/训练配置或 adapter 权重。HF 仅列出受限访问的完整 `vmem_weights.pth`（5,056,346,672 bytes），另需 CUT3R、SD 2.1 VAE 与 OpenCLIP 权重
 - **资源**：[[assets/VMem - Surfel索引视图记忆/sources/sources|来源记录]]；[官方 PDF](assets/VMem%20-%20Surfel%E7%B4%A2%E5%BC%95%E8%A7%86%E5%9B%BE%E8%AE%B0%E5%BF%86/sources/paper.pdf)
 
 ## 一句话结论
@@ -283,7 +286,7 @@ VMem $K=4$ 获得 LPIPS 0.472、PSNR 14.11，优于所有基线；SSIM 0.121 略
 ### 9.1 局限
 
 - 几何虽为软索引，但错误会导致错误引用投票，缺少置信度和索引清理。
-- view memory 原始 RGB 线性增长；只对相似 pose 去旧保新，未形成严格容量上限。
+- view memory 的 PIL/RGB latent/CLIP embedding 线性增长；相似 pose 的 NMS 只影响当轮检索，不会淘汰历史 view，因此没有严格容量上限。
 - 平均目标 pose 代表 $M=4$ 视图；若批内相机跨度大，单一平均视角可能漏掉各目标的不同可见表面。
 - 对动态场景没有时间/对象状态索引，同一 surfel 可能关联互相冲突的时刻。
 - $K=4$ 高效模型的训练很重，且只在 RealEstate10K 微调。
@@ -294,7 +297,7 @@ VMem $K=4$ 获得 LPIPS 0.472、PSNR 14.11，优于所有基线；SSIM 0.121 略
 
 ### 9.3 复现成本
 
-**高，但模块边界比 SPMem 清晰。** 需要 SEVA、CUT3R、surfel/octree renderer 与 8×A40 的 600k-step LoRA。算法定义和训练超参较完整，读取/写入可独立实现；但官方代码未在论文/arXiv 页面提供，严格指标复现仍受 SEVA 训练与数据处理细节影响。
+**推理可跑、训练难复现。** 官方仓库已公开 Gradio 推理、SEVA 风格生成主干、CUT3R 接口以及 surfel/octree 读写实现，并提供受限访问的完整 VMem 与 CUT3R 权重；但 VMem/SEVA 的 600k-step LoRA 训练入口、数据管线、LoRA 注入位置、adapter 与论文 benchmark runner 均未公开。因此可以复现交互 Demo 和审计推理算法，不能仅凭该仓库严格复现论文训练与全部表格。
 
 ---
 
@@ -316,3 +319,139 @@ VMem 是四篇中最漂亮的“表示—职责分离”：**几何只负责寻�
 | [[FramePack - 固定上下文预算的长视频生成]] | 多尺度 latent | 时间/特征重要性排序 | 无 | 生成误差被压缩历史反复传播 |
 
 若应用要求“曾看过的表面要恢复，但几何估计未必足够准”，VMem 是比 SPMem 更稳妥的选择；若没有相机/几何，FramePack 才能覆盖；若已有可靠相机且不想微调专门生成器，Context as Memory 更轻。
+
+---
+
+## 11. 代码级实现
+
+> **审计口径**：以下结论来自官方仓库 <https://github.com/runjiali-rl/vmem> 的 `main`/`HEAD` commit `39291e4f272f6b4f270691d930926ab5930f942e`（提交时间 2025-07-25，2026-11-11 重新核验远端 HEAD）、官方 HF 文件树与仓库内嵌 CUT3R。形状以 README 推荐命令 `python app.py` 加 `configs/inference/inference.yaml` 为准；“论文”与“代码”明确分列，不把第三方复现当作官方实现。
+
+### 11.1 仓库概览、开源范围与模块映射
+
+官方仓库是一个**推理与交互 Demo 仓库**，主实现约 5k 行 Python，另直接 vendoring 大量 CUT3R 源码。代码许可证为 MIT；HF 模型卡标 Apache-2.0，二者适用对象不同。HF 的 `liguang0115/vmem` 文件树只有 `README.md`、`.gitattributes` 与单个 `vmem_weights.pth`（5,056,346,672 bytes），没有 `config.json`、`generation_config.json` 或 LoRA adapter；权重页要求登录并申请访问。CUT3R 权重位于 `liguang0115/cut3r/cut3r_512_dpt_4_64.pth`（3,173,761,006 bytes）。
+
+| 论文模块 | 官方代码入口 | 推荐路径中的作用 | 主要产物 |
+|---|---|---|---|
+| 交互入口/相机轨迹 | `app.py`；`navigation.py::Navigator` | `python app.py`；每次移动/转向插值 4 个 pose | `[4,4,4]` c2w 与 4 张新图 |
+| VMem 总控 | `modeling/pipeline.py::VMemPipeline` | 维护 RGB/latent/CLIP/camera/surfel 状态，串联读—生成—写 | 自回归状态与 PIL 帧 |
+| SEVA 风格生成器 | `modeling/network.py::VMemModel`；`modeling/modules/*` | 8-view latent diffusion U-Net，读取 RGB latent、CLIP 与 Plücker | `[8,3,576,576]` RGB |
+| 扩散采样 | `modeling/sampling.py`；`utils/util.py::do_sample` | 50-step Euler + multiview CFG | `[8,4,72,72]` latent |
+| Reading | `VMemPipeline.get_context_info`、`render_surfels_to_image`、`process_retrieved_spatial_information` | CPU/NumPy surfel raster、加权投票、可选 pose NMS | 最多 4 个历史 view 位置；NMS 关闭时可能重复 |
+| CUT3R 接口 | `extern/CUT3R/surfel_inference.py::run_inference_from_pil` | 对**全部累计帧**重跑 CUT3R 与 400-step global alignment | point map/depth/conf/camera |
+| Writing | `construct_and_store_scene`、`pointmap_to_surfels`、`merge_surfels` | 新帧 point map 下采样、建 surfel、用临时 octree 合并 | `surfels` 与 `surfel_to_timestep` |
+| 空间结构 | `utils/util.py::Surfel`、`Octree` | NumPy octree 半径查询；仅在合并时临时重建 | 邻居 surfel indices |
+| LoRA/训练 | **无 VMem 训练入口** | 论文披露 rank-256 LoRA，但仓库只 strict-load 完整权重 | 不可由仓库重训 |
+
+代码启动时还会拉取两个外部基座：`stabilityai/stable-diffusion-2-1-base` 的 VAE，以及 OpenCLIP `ViT-H-14/laion2b_s32b_b79k`。因此 `vmem_weights.pth` 不是一个自包含部署包（`modeling/modules/autoencoder.py:6-18`；`conditioner.py:7-16`）。
+
+### 11.2 默认/推荐命令下的全链路张量形状
+
+#### 11.2.1 稳态批次：4 个 reference + 4 个 target
+
+| # | 阶段 | 关键输入（具体形状） | 关键输出（具体形状） | 依据 |
+|---:|---|---|---|---|
+| 1 | app 预处理 | 上传图 `[1,3,H,W]`，值域 `[0,1]` | crop/resize 后 `[1,3,576,576]`，值域 `[-1,1]`；`K=[3,3]` | `app.py:103-121`；`utils/util.py:430-516` |
+| 2 | VAE/CLIP 入库 | 单帧 `[1,3,576,576]` | VAE `[1,4,72,72]`；CLIP `[1,1024]` | VAE 下采样 8×；ViT-H/14；`pipeline.py:173-177` |
+| 3 | Reading | surfel list、query c2w `[4,4]` | `depth/index/cos=[288,512]`；最多 4 个历史位置（NMS 关闭时可重复） | `pipeline.py:631-754` |
+| 4 | 条件拼装 | refs latent `[4,4,72,72]`；c2w `[8,4,4]`；K `[8,3,3]`；mask `[8]` | Plücker `[8,6,72,72]`；`crossattn=[8,1,1024]`；`replace=[8,5,72,72]`；`concat=[8,7,72,72]` | `pipeline.py:1123-1192` |
+| 5 | 初始噪声 | 随机噪声 | `[8,4,72,72]` | `utils/util.py:673-730` |
+| 6 | CFG denoiser | CFG 将 8-view batch 复制为 16；噪声 4 通道 + `concat` 7 通道 | U-Net 输入 `[16,11,72,72]`，输出 `[16,4,72,72]`；guidance 后 `[8,4,72,72]` | `sampling.py:250-276`；`network.py:221-236` |
+| 7 | VAE decode | `[8,4,72,72]` | `[8,3,576,576]`；取 mask 为 target 的 4 张写回 | `pipeline.py:1269-1298` |
+| 8 | CUT3R | 累计 $T$ 张 PIL；每张 576² | resize/crop 为 `[T,3,384,512]`；patch 16 得每视图 `24×32=768` tokens，宽 1024 | `surfel_inference.py:446-526`；CUT3R config |
+| 9 | 全局对齐 | $T$ 组预测；旧 depth 与全部用户 pose preset | point map `[T,384,512,3]`；depth/conf `[T,384,512]` | `surfel_inference.py:174-253,290-443` |
+| 10 | Surfel 化 | 最新 4 帧 point/depth/conf | 0.05× 双线性下采样为 `[4,19,25,3]` 与 `[4,19,25]`；过滤前每帧最多 475 个 surfel | `pipeline.py:997-1039` |
+
+首轮是一个容易漏掉的特例：只有 1 张初始 reference 时，代码把 4 个交互 target pose 复制末 pose 补到 7 个 target，仍组成 8-view 扩散批；生成后丢弃 3 张 padding 输出，只写回 4 张。因此首轮条件是 `1+7`，稳态才是 `4+4`（`pipeline.py:1208-1247,1286-1298`）。
+
+#### 11.2.2 生成主干内部形状
+
+`VMemModelParams` 固定 `in_channels=11`、base width 320、`channel_mult=[1,2,4,4]`、每层 2 个 ResBlock、输出 4 通道（`modeling/network.py:19-35`）。单次 CFG 前向以 batch 16 计：
+
+| U-Net 尺度 | feature | 空间 token/视图 | attention heads | 时空混合 |
+|---|---:|---:|---:|---|
+| ds1 | `[16,320,72,72]` | 5,184 | 5 | frame 内 spatial + 8 帧 temporal |
+| ds2 | `[16,640,36,36]` | 1,296 | 10 | 同上；output ds2 额外把 8 帧展平为 10,368 token |
+| ds4 | `[16,1280,18,18]` | 324 | 20 | output ds4 展平为 2,592 token |
+| ds8/middle | `[16,1280,9,9]` | 81 | 20 | middle 展平为 648 token |
+
+这里“展平 8 帧”来自 `unflatten_names=[middle_ds8, output_ds4, output_ds2]`；其余 block 先做每帧空间 attention，再把同一像素位置重排成长度 8 的时间序列（`modeling/modules/transformer.py:216-248`）。
+
+### 11.3 逐模块四段拆解
+
+#### 11.3.1 app 与相机轨迹
+
+1. **输入输出与内部张量流**：`app.py` 把上传图转为 `[1,3,576,576]`，以 identity c2w 和 54° 默认 FOV 初始化。`Navigator` 对平移或 yaw 做 SLERP/线性插值，默认每次产生 4 个 `[4,4]` pose，再调用 `generate_trajectory_frames`（`app.py:175-245`；`navigation.py:105-151,202-248,274-333`）。
+2. **为什么这么设计**：4 个插值 pose 正好匹配高效版 $M=4$，无需另一个轨迹 batching 层；固定内参避免交互 UI 再暴露焦距。
+3. **关键超参**：`step_size=0.1`、`num_interpolation_frames=4`、输出视频 13 FPS、默认 FOV 54°。README 唯一推荐命令是 `python app.py`。
+4. **代码与论文差异**：UI 的 `x_angle` 实际被 `pass` 忽略，只实现前后移动与 yaw；前后移动显式关闭 NMS，转向使用配置中的 NMS，故检索策略会随按钮类型变化。`demo.launch(share=True)` 且全局只维护 `NAVIGATORS[0]`，是 Demo 状态管理，不是论文定义的多会话系统（`app.py:197-219,879-884`）。
+
+#### 11.3.2 RGB、VAE、CLIP 与相机条件
+
+1. **输入输出与内部张量流**：每个 576² RGB 同时存为 PIL、VAE latent `[4,72,72]` 和 CLIP embedding `[1024]`。检索到 4 个 embedding 后先均值成 `[1024]`，再复制为 `[8,1,1024]`；相机生成 `[8,6,72,72]` Plücker。reference latent 补 1 个 mask 通道形成 `[4,5,72,72]`，target 用 0 latent+0 mask，合并成 `replace=[8,5,72,72]`（`pipeline.py:517-522,1123-1192`）。
+2. **为什么这么设计**：VAE 与 SD 2.1 latent 空间对齐；`replace` 在每个去噪步强制覆写 reference latent，使 8-view U-Net 同时看到固定旧视图与待生成视图；Plücker 保留逐像素射线几何。
+3. **关键超参**：VAE scale `0.18215`、spatial downsample 8；CLIP resize 224²，使用 ViT-H/14 LAION 权重；camera translation scale 2.0（`autoencoder.py:6-18`；`conditioner.py:7-39`；inference YAML）。
+4. **代码与论文差异**：论文图容易让人理解为每个 reference 的视觉 embedding 独立进入 cross-attention；代码却先对 $K$ 个 CLIP embedding 求均值，view-specific 信息主要留在 VAE latent 与相机图中。配置里的 `original_height=288/original_width=512`、`w_ratio/h_ratio`、`vae_spatial_scale` 和 `vae_scale_factor` 在活跃生成路径基本不参与尺寸计算。
+
+#### 11.3.3 SEVA 风格生成器与采样
+
+1. **输入输出与内部张量流**：噪声 `[8,4,72,72]` 与 `concat=[8,7,72,72]` 拼成 11 通道；CFG 一次 batched forward 处理 `[16,11,72,72]`。U-Net 在 72→36→18→9 四尺度处理，输出 4-channel epsilon/denoised latent，再 decode 为 `[8,3,576,576]`（`network.py:41-218`；`sampling.py:335-439`）。
+2. **为什么这么设计**：保持 8-view 固定批可复用 SEVA 的 image-set inductive bias；低分辨率处联合展开多视图 token，把昂贵的全视图 attention 放在 9²/18²/36²，而 72² 主要拆成空间与时间 attention。
+3. **关键超参**：50 Euler steps、DDPM 1000-step schedule、`log_snr_shift=2.4`、`cfg=2.0`、近 reference 的最小 CFG 1.2、`guider_type=1`；模型宽度 320，通道倍率 1/2/4/4，transformer depth 均为 1。
+4. **代码与论文差异**：论文/补充材料写 CFG 3，发布配置用 2.0；仓库没有 LoRA module、rank=256 配置、训练 loss 或 optimizer。虽然论文称 LoRA 微调，推理代码构造完整 `VMemModelParams()` 并对 5.06 GB `vmem_weights.pth` 执行 `strict=True` 全量 state-dict 加载，不能从发布物恢复 LoRA 注入位置（`pipeline.py:50-59`）。
+
+#### 11.3.4 Reading：surfel raster、加权投票与 NMS
+
+1. **输入输出与内部张量流**：代码以一个 `[4,4]` query pose 把所有 surfel 用 16 边形圆盘 raster 到 `288×512`，z-buffer 得到 depth、surfel index 与 normal-view cosine。每个可见像素把对应 surfel 的所有 timestep 加分，分数为 $\cos\phi/(1+d)$；归一化后先把最多 14 个“票额”按比例分给 timestep，展开重复 candidate，再按 pose distance 排序并选最多 4 个上下文位置；开启 NMS 时才保证 pose 多样性（`pipeline.py:228-409,462-502,631-754`）。
+2. **为什么这么设计**：深度与夹角权重比纯像素频数更偏向近、正视的表面；重复 candidate 让 surfel 票重影响后续 pose 排序，NMS 则避免近重复相机吃满 4-view 预算。
+3. **关键超参**：raster `512×288`、圆盘 16 边、near/far 0.1/1000、屏幕 margin 50 px、焦距用历史 CUT3R focal 均值再乘 0.65；pose 距离中的 translation weight 0.1；NMS 阈值在第二轮取历史 pairwise distance 中位数，然后每轮除 1.2 放宽。
+4. **代码与论文差异**：论文是“对 $M=4$ 个 target 求平均 pose + 可见 index 频次 top-$K$”；代码默认切片 `target_c2ws[-context_num_frames//4:]`，在 $K=4$ 时只剩**最后 1 个 target pose**，并非 4 pose 平均；评分也不是纯频数，而是 $\cos\phi/(1+d)$ 加权、配额展开、pose distance 与 NMS 的混合流程。另有首像素被初始化后立即再加一次的双计数行为。`surfel.use_surfel` 的替代分支已整体注释，改 YAML 不能真正关闭 surfel 检索。
+
+#### 11.3.5 Writing：CUT3R、point map 与 surfel/octree
+
+1. **输入输出与内部张量流**：每轮把 `self.pil_frames` 的**全部累计 $T$ 帧**送入 CUT3R；每帧由 576² crop 成 384×512，产生 `[T,384,512,3]` point map、depth/conf。旧 depth 与所有 pose 被 preset，做 400-step alignment；之后只取首轮全部 5 帧或后续最新 4 帧，0.05× 下采样到 19×25，计算 normal/radius，过滤 confidence 与 99.9% depth quantile，再合并（`pipeline.py:957-1085`；`surfel_inference.py:174-253,290-443`）。
+2. **为什么这么设计**：全历史重对齐并冻结旧 depth/用户 pose实现论文所需的因果共享坐标系；只把最新 $M$ 帧转成新 surfel，避免重复添加旧几何。
+3. **关键超参**：CUT3R encoder 24 层/宽 1024/16 heads，decoder 12 层/宽 768/12 heads，state 768 tokens，patch 16；alignment `lr=0.01,niter=400`；`shrink_factor=0.05`、`conf_thresh=1`、radius scale 0.5、normal cosine threshold 0.6、octree leaf max 10。
+4. **代码与论文差异**：论文 $\sigma=0.03$，代码为 0.05；论文给定 merge distance $d$，配置虽有 `merge_position_threshold=0.2`，调用处却被注释，真实阈值是“全部新旧 radius 的 mean + 0.5 std”。论文可理解为持续维护 octree，代码则对每个新 frame 用全部已有点在 CPU/NumPy **重新构树**，仅做 merge 邻域查询；Reading 不走 octree。normal 也不是论文公式中的中心差分，而是右/下前向差分。
+
+#### 11.3.6 长期状态、撤销与容量
+
+1. **输入输出与内部张量流**：状态包含线性增长的 `pil_frames`、VAE latent、CLIP embedding、c2w、K、CUT3R depth，以及 surfel list 与 `surfel_index→[timesteps]` 倒排表。撤销每次弹出最多 4 帧，并删去只属于这些 timestep 的 surfel/index（`pipeline.py:118-146,1336-1404`）。
+2. **为什么这么设计**：RGB/latent 保真内容与 surfel 寻址分离；撤销批大小与 $M=4$ 对齐，适合交互式“退一步”。
+3. **关键超参**：没有 memory capacity、淘汰阈值、压缩或 checkpoint 周期；一切都驻留在 Python list/NumPy 中。
+4. **代码与论文差异**：论文没有定义 undo；这是 Demo 额外能力。反过来，论文“高效长期记忆”的生成上下文固定为 8 view，但代码 Writing 每轮对全部 $T$ 帧重跑 CUT3R/global alignment，RGB/latent/depth 也随 $T$ 线性增长，因此端到端成本并非常数。
+
+### 11.4 推理计算账
+
+| 阶段 | 序列/分辨率 | 主干宽度/层数 | 每次交互前向次数 | 增长性与硬件 |
+|---|---|---|---:|---|
+| VAE/CLIP | reference/target 576²；latent 72² | SD2.1 VAE；ViT-H/14 | 新 RGB 的 CLIP 1 次；VAE decode 8 张且 chunk=1 | 依赖外部权重；代码自动 CUDA autocast |
+| 扩散生成 | 固定 8 views；CFG batch 16 | U-Net 320/640/1280/1280 | **50 次** batched denoiser forward | 生成部分对历史 $T$ 近似常数；论文 RTX 4090 约 4.16 s/帧不是仓库自动 benchmark |
+| Reading raster | $N_s$ surfel → 288×512 | Python/NumPy 16-gon raster | 每生成批 1 次 | 逐 surfel、逐 bbox 像素循环，近似随 $N_s$ 增长 |
+| CUT3R encoder/decoder | $T$ 帧 × 768 patch tokens；state 768 | enc 24×1024；dec 12×768 | 每批对全部累计帧 1 次 | 随 $T$ 增长；权重约 3.17 GB |
+| Global alignment | $T$ 个 depth/pose/point maps | 400 iterations，lr 0.01 | 每批 400 优化步 | 随 $T$ 增长；旧 depth 与 pose preset |
+| Surfel merge | 每新帧 ≤475 个候选，对已有 $N_s$ 建树 | NumPy octree leaf 10 | 4 次建树/查询 | 构树与内存随 $N_s$ 增长 |
+
+发布仓库没有显存统计、完整参数量清单或端到端 profiler；HF 又没有结构 config，因此不能把 5.06 GB 文件大小直接等同为可靠参数量。能确定的是：50-step CFG 让每轮生成做 50 次“16-view batch”U-Net 前向，而几何写入对全历史做 CUT3R+400-step alignment，超长序列真正的扩展瓶颈更可能在 Writing 与 Python raster/merge，而非固定 8-view 扩散上下文。
+
+### 11.5 论文描述与真实代码差异汇总
+
+| 主题 | 论文/补充材料 | 官方 commit `39291e4` | 影响 |
+|---|---|---|---|
+| target query pose | 平均 $M=4$ target poses | 默认只取最后 1 个 target pose | 可能漏检批内前 3 个视角可见面 |
+| retrieval score | 可见 index 频数 top-$K$ | cosine/depth 加权 + 比例票额 + pose distance + NMS | 工程实现不是论文公式的直接 top-K |
+| CFG | 3 | 2.0；近 reference 最低 1.2 | 复现实验必须区分论文值与 Demo 值 |
+| point-map scale | $\sigma=0.03$ | `shrink_factor=0.05` | 候选 surfel 更密：384×512 → 19×25 |
+| merge distance | 固定阈值 $d$ | YAML 的 0.2 未使用；动态 mean(radius)+0.5 std | merge 行为随场景尺度与历史变化 |
+| normal | 中心差分 | 右/下前向差分 | 边界与噪声响应不同 |
+| CUT3R 输入 | 新 view 与相关旧 view 联合估计的算法描述 | 每轮输入全部累计 PIL 帧，只在 surfel 化时截最新 4 帧 | Writing 计算随序列增长 |
+| octree | 作为空间索引维护 | merge 时临时重建；Reading 直接遍历/raster 全部 surfel | 长期 CPU 成本高于抽象算法图暗示 |
+| LoRA | rank 256、600k steps、8×A40 | 无训练/LoRA 代码；strict-load 5.06 GB 完整 state dict | 只能做官方权重推理，不能严格重训 |
+| 可切换消融 | 论文有 temporal/camera/FOV/VMem | 相关分支被注释，`use_surfel` 不生效 | 仓库不能靠配置直接复现实验消融 |
+
+### 11.6 最小复现建议
+
+1. **最小官方路径**：Python 3.10 环境安装 `requirements.txt`，完成 `huggingface-cli login` 并在 `liguang0115/vmem` 获得 gated 权重访问，随后运行 `python app.py`。首次启动还需约 5.06 GB VMem、3.17 GB CUT3R，以及 SD2.1 VAE/OpenCLIP 权重；不要把 HF 的 Apache-2.0 模型卡许可与 GitHub MIT 代码许可混为一谈。
+2. **先做静态/小模块验证**：在下载大权重前检查 `576→72` latent、`concat=1+6`、U-Net 11 输入通道与 `1+7/4+4` batching。可把 `visualize_pointcloud=false`、`visualize_surfel=false` 保持关闭；`visualize=true` 会持续写 `final_*.png`、retrieval depth 与 GIF。
+3. **内存模块单测**：构造少量人工 surfel，分别测试 z-buffer、`surfel_to_timestep` 投票、动态 merge threshold、undo 后 index 重排。特别为“最后 target pose 而非平均 pose”“首票双计数”“forward/backward 关闭 NMS”写回归测试，避免误把论文伪代码当当前行为。
+4. **性能复现**：分别计时 50-step generator、Reading raster、CUT3R forward、400-step alignment 与四次 octree rebuild；用 $T=5,9,13,\ldots$ 画增长曲线。只报告 generator 的 8-view 固定成本会掩盖全历史 Writing 的扩展问题。
+5. **论文数值复现边界**：如目标是复现论文表格，应优先把 YAML 改为论文 CFG 3、$\sigma=0.03$，并自行补齐 benchmark trajectories/metrics；但这仍不能恢复未公开的 LoRA 训练和数据采样实现。最稳妥表述是“可复现官方交互推理路径，不能仅凭公开仓库严格复现训练与全部论文指标”。

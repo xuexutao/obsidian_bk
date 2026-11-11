@@ -8,6 +8,8 @@
 | `figures/02-dynamic-noising.png` | 官方方法图 | https://oasis-model.github.io/dyno.png | Architecture / Dynamic Noising | 2026-09-04 | 说明长序列动态加噪 |
 | `figures/03-performance.png` | 官方性能图 | https://oasis-model.github.io/speed.png | Performance | 2026-09-04 | 展示官方 20 FPS 主张 |
 | `figures/04-limited-memory.webp` | 官方失败案例 | https://oasis-model.github.io/3_second_memory.webp | Future Explorations | 2026-09-04 | 展示长时记忆局限 |
+| `sources/hf-model-metadata.json` | HF 官方模型元数据 | https://huggingface.co/api/models/Etched/oasis-500m | revision、gated 状态、文件清单 | 2026-11-11 | 核验 HF revision、开放状态及不存在 config/index |
+| `sources/hf-tree-main.json` | HF 官方文件树 | https://huggingface.co/api/models/Etched/oasis-500m/tree/main?recursive=true | main 全部文件、大小与 OID | 2026-11-11 | 核验权重文件名与字节数 |
 
 ## 官方链接
 
@@ -16,8 +18,20 @@
 - 500M 权重：https://huggingface.co/Etched/oasis-500m
 - Decart 工程说明：https://www.decart.ai/articles/oasis-interactive-ai-video-game-model
 
+## 代码审计记录
+
+- 官方仓库声明地址：https://github.com/etched-ai/open-oasis
+- 审计 commit：`f59deef2c019c212bd0c5a3a5b986a51f3701847`（2024-11-08 23:27:59 UTC，tree `09f0760303d49369762835b64ee3cd87ee356c1e`，MIT License）。
+- 获取说明：2026-11-11 官方 URL、指定 commit 页面与直接 `git clone` 均返回 404 / `Repository not found`。审计副本从 GitHub 标记为上游 fork 的 `https://github.com/sen-ye/open-oasis` 恢复，HEAD 与上述历史 commit 一致；该镜像只用于恢复官方公开代码历史，不视为新的官方发布源。
+- 主要回读文件：`README.md`、`generate.py`、`vae.py`、`dit.py`、`attention.py`、`utils.py`、`rotary_embedding_torch.py`、`LICENSE`。
+- 重点回读提交：`abe07fa3a4f25429aaf9ab264fcce1c362f9e584`（dynamic context noising）、`3b3f6e9e8384e02e1921d35e833250dc9e3aa590`（stabilized generation）、`6fe29d0716dcd3e1b35ca6f1a7bd3eb2670e095d`（default ddim steps = 10）、`f59deef2c019c212bd0c5a3a5b986a51f3701847`（fix action offsets）。
+- 参数量由最终快照的构造函数逐层静态核算并人工回读：DiT 607,943,744；ViT-VAE 229,246,160；合计 837,189,904。HF safetensors 文件字节数与该结构规模相符，但因仓库当前 gated，本文未下载或打开完整权重。
+- HF revision：`4ca7d2d811f4f0c6fd1d5719bf83f14af3446c0c`；API 显示 `gated: auto`、`config: {}`，文件树中没有 `config.json`、`generation_config.json` 或权重 index。
+
 ## 证据边界
 
 - 官方项目页公开的是研究展示而非同行评审论文，没有完整训练配方、训练数据规模、正式 benchmark 表或消融实验。
-- 开源仓库提供 500M 下缩版模型权重与推理代码；官方 20 FPS 演示使用更大的未完整公开 checkpoint 与 Decart 推理栈，不能直接等同于开源 500M 本地性能。
+- 官方曾发布 500M 下缩版模型权重与推理代码；官方 20 FPS 演示使用更大的未完整公开 checkpoint 与 Decart 推理栈，不能直接等同于开源 500M 本地性能，也不能从开源构造反推在线大型 checkpoint 的参数或配置。
+- 最终公开代码没有训练入口、在线交互服务、KV cache，且没有保留项目页所描述的显式动态上下文加噪；这些差异已在正文分别标注为“页面主张”“代码事实”与“推断”。
+- 2026-11-11 HF 权重仓库需要授权访问，官方 GitHub URL 返回 404；本地仅保存可公开访问的 HF API 元数据，不伪造无法取得的配置文件。
 - `01-architecture.png` 原图带透明背景，已铺成白底以保证 Obsidian 浅色主题可读，图中文字与内容未修改。
