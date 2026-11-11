@@ -25,9 +25,10 @@ tags:
   - 3d-cache
 status: detailed-read
 created: 2026-10-15
-updated: 2026-10-31
+updated: 2026-11-11
 source: "https://arxiv.org/abs/2503.03751"
 code: "https://github.com/nv-tlabs/GEN3C"
+code_commit: db2ffe12ced12ddafcec5e0422ee46ce8520746b
 ---
 
 # GEN3C：三维感知的世界一致视频生成
