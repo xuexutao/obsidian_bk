@@ -41,7 +41,7 @@ HY-World 1.0 的目标是从文字或图像离线生成可漫游 3D 世界，但
 1. **实时性**：扩散模型通常需要多步去噪；每次动作若等待数秒便不能交互。
 2. **长程几何一致性**：只保留最近帧虽然快，但转身离开后再返回，建筑、物体与相机位置容易漂移；显式 3D cache 或复杂检索又会增加延迟，并让蒸馏更困难。
 
-此前方法往往只占一端：Oasis、Matrix-Game 2.0 重实时而轻记忆；WorldMem、VMem 能保存记忆却不实时；Gen3C 的显式 3D cache 依赖深度与中间生成质量。WorldPlay 的核心研究问题因此是：**如何让记忆感知的动作条件视频扩散模型，在长序列中仍能被蒸馏成实时模型？**
+此前方法往往只占一端：Oasis、Matrix-Game 2.0 重实时而轻记忆；WorldMem、VMem 能保存记忆却不实时；Gen3C 的显式 3D cache 依赖深度与中间生成质量。WorldPlay 的核心研究问题因此是：<span style="color: red">**如何让记忆感知的动作条件视频扩散模型，在长序列中仍能被蒸馏成实时模型？**</span>
 
 ![](assets/HYWorld%201.5%20-%20开放世界交互生成模型/figures/01-teaser.png)
 
@@ -52,7 +52,7 @@ HY-World 1.0 的目标是从文字或图像离线生成可漫游 3D 世界，但
 
 1. **完整四阶段训练框架**：Pre-Training → Middle-Training → RL Post-Training → Distillation，而非只展示最终模型。
 2. **Dual Action Representation**：离散键鼠动作提供跨场景尺度鲁棒性，连续相机内外参提供精确空间定位，两者互补。
-3. **Reconstituted Context Memory**：每个新 chunk 动态组合近期时序记忆与远期空间记忆，再用 Temporal Reframing 重写时间位置，抵抗 RoPE 长距离衰减。
+3. **Reconstituted Context Memory**：每个新 chunk 动态组合<span style="color: red">近期时序记忆与远期空间记忆</span>，再用 Temporal Reframing 重写时间位置，抵抗 RoPE 长距离衰减。
 4. **WorldCompass**：用 clip-level rollout、动作跟随奖励与视觉质量奖励，对长程自回归世界模型做 RL 后训练。
 5. **Context Forcing**：在蒸馏时对齐 teacher 与 student 实际看到的记忆上下文，保留长期一致性，并把推理压到 4 个去噪步。
 6. **系统级实时化**：DiT/VAE 8-GPU 混合并行、Triton 流式服务、渐进 VAE 解码、量化、SageAttention 与 KV cache 合力达到 24 FPS。
