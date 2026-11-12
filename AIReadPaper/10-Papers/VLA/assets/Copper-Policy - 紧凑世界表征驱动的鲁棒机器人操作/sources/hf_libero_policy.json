@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "backend": "libero",
+  "benchmarks": [
+    "LIBERO",
+    "LIBERO-Plus"
+  ],
+  "file": "policy.pt",
+  "bytes": 4056018675,
+  "sha256": "0664cb8ea306ad9d0f282199055dc19b64d0af5c4e1dddc590ec7c3a72bc71e1",
+  "checkpoint_keys": [
+    "format_version",
+    "state_dict",
+    "model_config",
+    "config_overrides",
+    "extra"
+  ],
+  "tensor_count": 3820,
+  "architecture": {
+    "model_size": "good_params",
+    "num_views": 2,
+    "action_dim": 7,
+    "proprio_dim": 8,
+    "action_horizon": 32,
+    "hidden_dim": 1280,
+    "num_layers": 30
+  },
+  "inference": {
+    "num_inference_steps": 10,
+    "replan_steps": 10,
+    "seed": 7
+  }
+}
