@@ -2,11 +2,19 @@
 ```bash
 
 curl -L https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/Miniforge3.sh
-
 bash /tmp/Miniforge3.sh -b -p ~/.cache/miniforge3
 
-
 source ~/.cache/miniforge3/etc/profile.d/conda.sh
+
+# 可视化127.0.0.1
+
+   
+
+source ~/label/bin/activate
+python -m ensurepip
+python -m pip install -U tiny-http-server
+cd / && tiny-http-server --port 8081 --bind 127.0.0.1 --auth xxx:123456
+
 
 ```
 
