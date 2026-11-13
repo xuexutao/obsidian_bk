@@ -30,7 +30,7 @@ updated: 2026-11-13
 
 # 0. DINO：自监督视觉 Transformer 的涌现性质
 
-## 0. 基本信息
+## 基本信息
 
 - **英文题目**：Emerging Properties in Self-Supervised Vision Transformers
 - **作者**：Mathilde Caron, Hugo Touvron, Ishan Misra, Hervé Jégou, Julien Mairal, Piotr Bojanowski, Armand Joulin
@@ -41,8 +41,8 @@ updated: 2026-11-13
 - **官方 PDF**：[arXiv PDF](https://arxiv.org/pdf/2104.14294)
 - **ICCV 页面**：[CVF Open Access](https://openaccess.thecvf.com/content/ICCV2021/html/Caron_Emerging_Properties_in_Self-Supervised_Vision_Transformers_ICCV_2021_paper.html)
 - **官方实现**：[facebookresearch/dino](https://github.com/facebookresearch/dino)
-- **本地原文**：[[assets/DINO - 自监督视觉Transformer的涌现性质/sources/paper.pdf]]
-- **溯源清单**：[[assets/DINO - 自监督视觉Transformer的涌现性质/sources.md]]
+- **本地原文**：[论文 PDF](assets/DINO%20-%20自监督视觉Transformer的涌现性质/sources/paper.pdf)
+- **溯源清单**：[来源清单](assets/DINO%20-%20自监督视觉Transformer的涌现性质/sources.md)
 - **精读日期**：2026-10-15；代码与原文复核：2026-11-13。
 - **代码开源结论**：官方代码已开源，Apache-2.0，覆盖预训练、评测与 attention 可视化；本次固定 commit 为 `7c446df5b9f45747937fb0d72314eb9f7b66930a`。
 - **三代阅读导航**：[[DINO - 自监督视觉Transformer的涌现性质|DINO v1（本文）]] ↔ [[DINOv2 - 无监督鲁棒视觉特征|DINOv2]] ↔ [[DINOv3 - 大规模自监督视觉基础模型|DINOv3]]。本次只维护 v1，后两代链接供相互对照，不代表本次复核其实现。
@@ -1349,7 +1349,7 @@ center 的 `[1,65536]` FP32 存储为 256 KiB，它不是一个可训练分类�
 | 可视化脚本默认 B=1、480² | 不属于默认 /8 路径 | 3601 | 384 / 12 | 1 次，末 block 提前返回 attention |
 
 “3 次 backbone 调用”不等于只编码 3 张图；训练单步实际处理 24 幅 crop，其中 student 20、teacher 4。
-在 B=2、6 heads 的单个 global batch 中，一层 attention 矩阵 /16 有 465,708 个元素，/8 有 7,394,700 个元素。
+对实际输入 tensor batch=2、6 heads、224² 的一次前向，一层 attention 矩阵 /16 有 465,708 个元素，/8 有 7,394,700 个元素。这里的2指两幅输入，不是上表“每卡原图B=2”产生的4幅global crop合批；训练中该global组的这项存储应再乘2。
 仅该张量按 FP32 计算分别约 1.78 MiB 与 28.21 MiB；不包含 QKV、softmax 临时量、FFN、梯度、12 层累计及框架开销。
 /8 对 /16 的单张 global attention 平方项比值是 `(785/197)²≈15.88`，不是“整个网络必定慢 16 倍”。
 student 多裁剪合计的注意力平方项比值约 15.81，而线性投影、FFN、固定 65k head 与硬件调度有不同的扩展规律。
@@ -1397,11 +1397,11 @@ README 还把精确复现各发布权重的参数指向 `args` 列（`README.md:
 
 ## 12. 材料来源与本次核验范围
 
-- **论文主来源**：[[assets/DINO - 自监督视觉Transformer的涌现性质/sources/paper.pdf]]；SHA-256 为 `aa464cfd59a428890190bea1065823a491a853478b4fb2a25f5eb44d442ce296`，本次核验一致。
-- **真实阅读**：通过 `workbuddy-office-routing → workbuddy-pdf`，以 `-f md` 提取到 `/tmp/dino-v1-audit.3w14Tf/paper.md`；读取主文方法/实验和相关附录，重点交叉核对 p.3–5、p.16–19；关键公式、head、阈值和读层用整页图复核。
+- **论文主来源**：[论文 PDF](assets/DINO%20-%20自监督视觉Transformer的涌现性质/sources/paper.pdf)；SHA-256 为 `aa464cfd59a428890190bea1065823a491a853478b4fb2a25f5eb44d442ce296`，本次核验一致。
+- **原文核验**：读取主文方法、实验和相关附录，重点交叉核对 p.3–5、p.16–19；关键公式、head、阈值和读层均结合原 PDF 整页图复核。临时文字提取不替代官方 PDF，详细位置见来源清单。
 - **官方代码**：固定 commit `7c446df5b9f45747937fb0d72314eb9f7b66930a`；直接读取 README、五个指定核心源码文件，并补读 `eval_knn.py` 核查 k-NN 读出；没有引用其他代源码来补造 v1 机制。
 - **官方 HF config**：https://huggingface.co/facebook/dino-vits16/resolve/main/config.json ，已保存 [本地配置](assets/DINO%20-%20自监督视觉Transformer的涌现性质/sources/hf-dino-vits16-config.json)，HTTP 返回的 HF revision 为 `abe3b354cb6a9b6f146096b14a4a9d7eecbcb4bd`，不同于 GitHub 源码 commit。
 - **五图保留**：图像文件不重绘、不覆盖；Figure 2 的现存裁剪不含原图注，已在正文和 sources.md 明确更正旧记录。
-- **详细溯源**：[[assets/DINO - 自监督视觉Transformer的涌现性质/sources.md]]，包含文件定位、核验日期、配置 SHA-256 和执行限制。
-- **跨代导航**：[[DINO - 自监督视觉Transformer的涌现性质|DINO v1]] ↔ [[DINOv2 - 无监督鲁棒视觉特征|DINOv2]] ↔ [[DINOv3 - 大规模自监督视觉基础模型|DINOv3]]；本次只编辑 v1 与其 sources.md，不修改 Paper-Index 或其他笔记。
+- **详细溯源**：[来源清单](assets/DINO%20-%20自监督视觉Transformer的涌现性质/sources.md)，包含文件定位、核验日期、配置 SHA-256 和执行限制。
+- **跨代导航**：[[DINO - 自监督视觉Transformer的涌现性质|DINO v1]] ↔ [[DINOv2 - 无监督鲁棒视觉特征|DINOv2]] ↔ [[DINOv3 - 大规模自监督视觉基础模型|DINOv3]]。三篇保留各自的原文证据与固定源码版本，总索引已同步更新。
 

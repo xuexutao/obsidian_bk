@@ -343,7 +343,7 @@ DINOv3 在 ADE20K 上比 DINOv2 高 6.4 mIoU，也超过从 SAM 空间监督蒸�
 ### 5.5 消融结论
 
 1. **数据组合优于单一 curation**：LVD-1689M + retrieval + public data 才能同时兼顾自然类别、长尾物种、OOD 与检索。
-2. **Gram teacher 必须来自局部性尚好的早期 checkpoint**：100K/200K 均可，1M teacher 效果下降。
+2. **Gram teacher 优先选择局部性尚好的早期 checkpoint**：100K/200K 效果相近，1M teacher 的提升较小，但并非完全无效；这是消融支持的偏好，而非算法运行的硬性必要条件。
 3. **2× 高分辨率 teacher 优于 1×**：ADE20K 从 53.6 提升到 55.7，NYUv2 从 0.285 降到 0.281。
 4. **Gram anchoring 不显著伤害全局能力**：ImageNet 线性准确率几乎不变，ObjectNet 还随继续训练轻微上升。
 5. **高分辨率后训练依赖 Gram anchoring**：若移除，稠密性能会在分辨率适配阶段再次退化。
@@ -529,7 +529,7 @@ AM-RADIO、PEspatial 通过蒸馏 SAM/SAM 2 获得空间先验；DINOv3 不借�
 
 ### 6.4 三代连续阅读：不要把后续组件倒写进第一代
 
-建议按 [[DINO - 自监督视觉Transformer的涌现性质]] → [[DINOv2 - 无监督鲁棒视觉特征]] → [[DINOv3 - 大规模自监督视觉基础模型]] 阅读。本轮只增补本篇链接，不修改前两代文件。
+建议按 [[DINO - 自监督视觉Transformer的涌现性质]] → [[DINOv2 - 无监督鲁棒视觉特征]] → [[DINOv3 - 大规模自监督视觉基础模型]] 阅读。三篇均沿用原笔记补充内容，通过总索引与本节内链串联。
 
 | 主线 | DINO | DINOv2 | DINOv3 |
 |---|---|---|---|
@@ -549,7 +549,7 @@ DINOv3 不是完整 VLM，而是高质量 **vision tower / visual tokenizer**：
 
 - CLS token 提供图像级语义，可供图文对齐或多模态投影层消费；
 - clean dense patch tokens 为 grounding、区域描述、OCR 之外的对象结构、细粒度空间问答提供更可靠输入；
-- 高分辨率稳定性允许 VLM 在不更换 backbone 的情况下处理遥感、医学、文档或超高分辨率图像；
+- 高分辨率稳定性为遥感与超高分辨率图像提供了可用接口；医学、文档等领域的有效性仍需各自验证，不能由分辨率适配直接推出；
 - 冻结 backbone 可复用到多个任务头，降低多任务 VLM 的视觉侧重复计算。
 
 ### 7.2 它不能替代什么

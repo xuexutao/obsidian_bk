@@ -412,7 +412,16 @@ sh /Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/resources/pl
 | `/tmp/dinov2-audit-20261113.XU5AQR/config.json` | `https://huggingface.co/facebook/dinov2-base/resolve/f9e44c814b77203eaa57a6bdbbd535f21ede1415/config.json` | 548 | `f7ff4cfa73d2f70647dbf6950541ad25d73082d54c2e7e9bded160c7656b2a70` |
 | `/tmp/dinov2-audit-20261113.XU5AQR/preprocessor_config.json` | `https://huggingface.co/facebook/dinov2-base/resolve/f9e44c814b77203eaa57a6bdbbd535f21ede1415/preprocessor_config.json` | 436 | `14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828` |
 
-遵守“只编辑现有两份Markdown”的范围，小配置不新增到Vault附件目录；为避免 `/tmp` 清理后失去关键证据，在此保留已读JSON的全部字段（格式紧凑化，SHA对应原下载文件）：
+最终复核时已将四份官方小配置原件保存到本笔记 `sources/`，不依赖临时目录长期存在；未保存完整代码仓库或大模型权重。
+
+| 本地文件 | 原始来源 | 获取日期 | 用途 |
+|---|---|---|---|
+| `sources/hf-dinov2-base-config.json` | https://huggingface.co/facebook/dinov2-base/resolve/f9e44c814b77203eaa57a6bdbbd535f21ede1415/config.json | 2026-11-13 | 发布ViT-B结构及LayerNorm配置，哈希同上 |
+| `sources/hf-dinov2-base-preprocessor-config.json` | https://huggingface.co/facebook/dinov2-base/resolve/f9e44c814b77203eaa57a6bdbbd535f21ede1415/preprocessor_config.json | 2026-11-13 | 224输入预处理，哈希同上 |
+| `sources/vitg14.yaml` | https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/dinov2/configs/train/vitg14.yaml | 2026-11-13 | 训练覆盖配置与head维度 |
+| `sources/ssl_default_config.yaml` | https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/dinov2/configs/ssl_default_config.yaml | 2026-11-13 | 合并配置的默认值来源 |
+
+以下另保留已读JSON的全部字段，方便离线检索（格式紧凑化，SHA对应原下载文件）：
 
 ```json
 {
