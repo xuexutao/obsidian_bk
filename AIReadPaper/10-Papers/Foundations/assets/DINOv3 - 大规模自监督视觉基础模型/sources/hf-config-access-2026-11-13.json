@@ -1,0 +1,12 @@
+{
+  "checked_on": "2026-11-13",
+  "model": "facebook/dinov3-vitb16-pretrain-lvd1689m",
+  "requested_url": "https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m/resolve/main/config.json",
+  "request_mode": "匿名公开请求，未提供账号或令牌",
+  "http_status": 401,
+  "response_text": "Access to model facebook/dinov3-vitb16-pretrain-lvd1689m is restricted. You must have access to it and be authenticated to access it. Please log in.",
+  "config_downloaded": false,
+  "weights_downloaded": false,
+  "access_control_bypassed": false,
+  "scope": "仅记录公开访问限制；未验证HF配置内容、HF仓库revision、权重字节数或完整SHA256。ViT-B结构事实来自固定的官方Git源码，不是HF配置。"
+}

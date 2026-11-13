@@ -15,6 +15,8 @@ year: 2021
 venue: ICCV 2021
 arxiv: "2104.14294"
 source: https://arxiv.org/abs/2104.14294
+code: https://github.com/facebookresearch/dino
+code_commit: 7c446df5b9f45747937fb0d72314eb9f7b66930a
 status: complete
 domain: Foundations
 tags:
@@ -23,12 +25,12 @@ tags:
   - knowledge-distillation
   - representation-learning
 created: 2026-10-15
-updated: 2026-10-15
+updated: 2026-11-13
 ---
 
-# DINO：自监督视觉 Transformer 的涌现性质
+# 0. DINO：自监督视觉 Transformer 的涌现性质
 
-## 基本信息
+## 0. 基本信息
 
 - **英文题目**：Emerging Properties in Self-Supervised Vision Transformers
 - **作者**：Mathilde Caron, Hugo Touvron, Ishan Misra, Hervé Jégou, Julien Mairal, Piotr Bojanowski, Armand Joulin
@@ -41,7 +43,10 @@ updated: 2026-10-15
 - **官方实现**：[facebookresearch/dino](https://github.com/facebookresearch/dino)
 - **本地原文**：[[assets/DINO - 自监督视觉Transformer的涌现性质/sources/paper.pdf]]
 - **溯源清单**：[[assets/DINO - 自监督视觉Transformer的涌现性质/sources.md]]
-- **精读日期**：2026-10-15
+- **精读日期**：2026-10-15；代码与原文复核：2026-11-13。
+- **代码开源结论**：官方代码已开源，Apache-2.0，覆盖预训练、评测与 attention 可视化；本次固定 commit 为 `7c446df5b9f45747937fb0d72314eb9f7b66930a`。
+- **三代阅读导航**：[[DINO - 自监督视觉Transformer的涌现性质|DINO v1（本文）]] ↔ [[DINOv2 - 无监督鲁棒视觉特征|DINOv2]] ↔ [[DINOv3 - 大规模自监督视觉基础模型|DINOv3]]。本次只维护 v1，后两代链接供相互对照，不代表本次复核其实现。
+- **核验边界**：已读本地 PDF 正文与相关附录，已静态核查源码及 HF 配置；未安装仓库依赖、未下载模型权重、未执行训练或模型评测。
 
 ## 1. 一句话总结（TL;DR）
 
@@ -74,7 +79,7 @@ ImageNet 式监督却把这些信息压缩成一个类别标签。
 
 ### 2.4 最直观的涌现现象
 
-![[assets/DINO - 自监督视觉Transformer的涌现性质/figures/figure-1-attention-emergence.png]]
+![](assets/DINO%20-%20自监督视觉Transformer的涌现性质/figures/figure-1-attention-emergence.png)
 
 > **图源**：Figure 1，PDF p.1，https://arxiv.org/pdf/2104.14294
 > **解读**：DINO ViT-S/8 最后一层中，以 `[CLS]` 为 query 的自注意力自然集中到鸟、乐器、建筑、长颈鹿、船、自行车、狗和飞机等前景对象；训练从未使用类别或分割标签。
@@ -105,7 +110,9 @@ ImageNet 式监督却把这些信息压缩成一个类别标签。
 
 ### 4.1 整体框架：没有标签的 teacher–student 蒸馏
 
-![[assets/DINO - 自监督视觉Transformer的涌现性质/figures/figure-2-dino-teacher-student.png]]
+![](assets/DINO%20-%20自监督视觉Transformer的涌现性质/figures/figure-2-dino-teacher-student.png)
+
+> **2026-11-13 图片核验**：现有图片只含 Figure 2 图示，不含原论文图注；原图注位于 PDF p.2 图下。以下中文解读保留，图片文件不覆盖。
 
 > **图源**：Figure 2，PDF p.2，https://arxiv.org/pdf/2104.14294
 > **解读：** 对于同一输入x，使用不同的随机变换变为 $x_1$ 和 $x_2$ ，student 对视图 $x_1$ 产生分布 $p_1$，teacher 对另一视图 $x_2$ 产生经 centering (batch维度减均值中心化) 与 temperature softmax (特征维度) 的分布 $p_2$【teacher和student结构完全相同，但是参数不同】；teacher stop-gradient，参数由 student 的 EMA 更新。
@@ -126,9 +133,7 @@ $$g_{\theta_s}(x) \in \mathbb{R}^{K}$$
 
 student 的第 $i$ 个概率为：
 
-$$P_s(x)^{(i)}=
-\frac{\exp(g_{\theta_s}(x)^{(i)}/\tau_s)}
-{\sum_{k=1}^{K}\exp(g_{\theta_s}(x)^{(k)}/\tau_s)}$$
+$$P_s(x)^{(i)}=\frac{\exp(g_{\theta_s}(x)^{(i)}/\tau_s)}{\sum_{k=1}^{K}\exp(g_{\theta_s}(x)^{(k)}/\tau_s)}$$
 
 teacher 有同形定义 $P_t(x)$，但使用自己的温度 $\tau_t$，并在 softmax 前减去 center。
 这 $K$ 个维度不是 ImageNet 类别，也没有人工语义标签。
@@ -155,12 +160,7 @@ $$H(a,b)=-\sum_i a_i\log b_i$$
 只有两个 global views 送入 teacher。
 对每个 teacher global view，都要求 student 在其他视图上复现它的分布：
 
-$$
-\min_{\theta_s}
-\sum_{x\in\{x_1^g,x_2^g\}}
-\sum_{\substack{x'\in V\\x'\neq x}}
-H(P_t(x),P_s(x'))
-$$
+$$\min_{\theta_s}\sum_{x\in\{x_1^g,x_2^g\}}\sum_{\substack{x'\in V\\x'\neq x}}H(P_t(x),P_s(x'))$$
 
 注意求和条件 $x'\neq x$。
 student 不是简单复制 teacher 对同一像素输入的输出。
@@ -251,7 +251,7 @@ student temperature 设为：
 
 $$\tau_s=0.1$$
 
-teacher temperature 在前 30 epochs 线性 warm-up：
+teacher temperature 在论文主文的配置中于前 30 epochs 线性 warm-up（注意：不是官方脚本的无参数默认设置，详见 11.5 节）：
 
 $$\tau_t: 0.04\rightarrow0.07$$
 
@@ -272,9 +272,7 @@ teacher 的较低温度把分布变尖，形成更有区分度的目标。
 teacher softmax 前先减去一个运行中心 $c$。
 中心更新为：
 
-$$
-c\leftarrow mc+(1-m)\frac{1}{B}\sum_{i=1}^{B}g_{\theta_t}(x_i)
-$$
+$$c\leftarrow mc+(1-m)\frac{1}{B}\sum_{i=1}^{B}g_{\theta_t}(x_i)$$
 
 $B$ 是 batch size。
 $m$ 是 center momentum。
@@ -378,6 +376,8 @@ ViT-B/8 只有 63 images/s。
 所以小 patch 没增加 backbone 参数量，却显著增加计算和显存。
 它是以 token 数换取空间分辨率，而不是免费的精度增益。
 
+> **2026-11-13 代码精确化**：上句沿用论文约 21M 的比较口径，不能理解为参数逐个完全相等。固定源码下 /16 与 /8 的 patch 卷积、可学习位置表大小都改变，静态推算 backbone 分别为 21,665,664 与 21,670,272 个参数，相差 4,608；计算量的主要增长仍来自 token，而不是参数规模。见 11.4 节。
+
 ### 4.14 为什么 attention 会涌现出对象
 
 论文没有给出严格的机制证明，但可以从目标与架构共同解释。
@@ -445,7 +445,7 @@ ViT-B 使用最后一层 `[CLS]`，并拼接平均池化后的 patch tokens。
 
 ### 5.2 ImageNet k-NN 与 linear 主结果
 
-![[assets/DINO - 自监督视觉Transformer的涌现性质/figures/table-2-imagenet-results.png]]
+![](assets/DINO%20-%20自监督视觉Transformer的涌现性质/figures/table-2-imagenet-results.png)
 
 > **图源**：Table 2，PDF p.5，https://arxiv.org/pdf/2104.14294
 > **解读**：DINO 在相同 ViT-S 架构上明显超过 BYOL、MoCo-v2 与 SwAV；ViT-S/8 达到 78.3% k-NN，ViT-B/8 达到 80.1% linear。
@@ -564,7 +564,7 @@ DINO ViT-S/8 比监督 ViT-S/8 高 3.9 点。
 
 ### 5.7 无监督对象发现与 attention mask
 
-![[assets/DINO - 自监督视觉Transformer的涌现性质/figures/figure-4-segmentation-comparison.png]]
+![](assets/DINO%20-%20自监督视觉Transformer的涌现性质/figures/figure-4-segmentation-comparison.png)
 
 > **图源**：Figure 4，PDF p.8，https://arxiv.org/pdf/2104.14294
 > **解读**：保留 attention 质量 60% 并阈值化后，DINO mask 更连续地覆盖目标；PASCAL VOC12 上 Jaccard 明显高于监督 ViT。
@@ -589,6 +589,8 @@ DINO attention 更集中在完整对象。
 第三，/8 的主表 Jaccard 反而略低于 /16，不能简单声称 patch 越小 attention-mask Jaccard 必然越高。
 
 附录进一步给出 ViT-S/16 的自监督方法对比：
+
+> **2026-11-13 原文复核**：PDF p.17 附录 D 在这组比较前明确写的是保留 **80% attention mass**；主文 p.8 Figure 4 写的是 **60%**。下列附录数值保留，但不得视为已经证明两表采用同一阈值；原文口径存在差异，本次不擅自替作者消解。
 
 - DINO：45.9
 - DINO 无 multi-crop：45.1
@@ -630,7 +632,7 @@ ViT-B/16 在 iNaturalist 2018 从 73.2 降到 72.6。
 
 ### 5.10 关键组件消融
 
-![[assets/DINO - 自监督视觉Transformer的涌现性质/figures/table-7-component-ablation.png]]
+![](assets/DINO%20-%20自监督视觉Transformer的涌现性质/figures/table-7-component-ablation.png)
 
 > **图源**：Table 7，PDF p.8，https://arxiv.org/pdf/2104.14294
 > **解读**：EMA momentum 是防坍塌底座，multi-crop 与 cross-entropy 分别贡献显著性能；predictor 和 Sinkhorn-Knopp 对 DINO 并非必要。
@@ -1013,3 +1015,393 @@ ViT 的 patch/`[CLS]` 结构则把这种语义组织显式暴露为 attention。
 
 论文最经得住时间检验的结论不是某个 ImageNet 数字。
 而是：**当训练目标从标签预测改成跨视图自蒸馏后，Vision Transformer 会自然形成兼具全局语义邻域与对象级空间结构的表征。**
+
+## 11. 代码级实现：从多裁剪到表征读出
+
+### 11.1 仓库概览与证据口径
+
+本节为 2026-11-13 新增的 v1 静态源码精读，不替换前文理论、实验与用户批注。
+官方仓库为 https://github.com/facebookresearch/dino ，许可证为 Apache-2.0。
+本次克隆位置：`/tmp/dino-v1-audit.3w14Tf/repo`，未把整仓库复制进笔记附件。
+固定 commit：`7c446df5b9f45747937fb0d72314eb9f7b66930a`，提交时间 `2023-04-27T10:22:16+02:00`。
+下文 `文件名:起始行–结束行` 均指这个 commit，而不是持续变化的 `main`。
+例如，[固定版本 main_dino.py](https://github.com/facebookresearch/dino/blob/7c446df5b9f45747937fb0d72314eb9f7b66930a/main_dino.py#L301-L416) 可以在线逐行复查训练循环和损失。
+
+| 论文模块 | 源码入口及定位 | 调用关系 | 输出或作用 |
+|---|---|---|---|
+| 无标签预训练 | `main_dino.py:132–298`，`train_dino` | 构建数据、两网、loss、优化器 | checkpoint、训练日志 |
+| 多裁剪增强 | `main_dino.py:419–464`，`DataAugmentationDINO` | ImageFolder 的 transform | 顺序固定的 crop list |
+| 分辨率分组 | `utils.py:594–629`，`MultiCropWrapper` | 两网前向的外层包装 | 每视图一个 CLS，再统一过 head |
+| ViT-S backbone | `vision_transformer.py:116–247` | patchify → token → 12 blocks | 每幅视图 384 维 CLS |
+| 自蒸馏 head | `vision_transformer.py:257–291`，`DINOHead` | 接在 backbone 之后 | 65,536 维 logits |
+| 概率匹配与 center | `main_dino.py:363–416`，`DINOLoss` | 10 个 student / 2 个 teacher 视图 | 标量 loss、运行 center |
+| 优化与 teacher EMA | `main_dino.py:301–350` | backward → student step → teacher EMA | 下一迭代参数 |
+| 线性评测 | `eval_linear.py:31–150,153–251` | 冻结特征 → 有标签线性分类器 | ImageNet 分类 logits |
+| Attention 可视化 | `visualize_attention.py:98–213` | 最后 block 注意力 → mass 阈值 | 逐 head 热力图与可选 mask |
+| k-NN 读出核对 | `eval_knn.py:30–92,95–182` | CLS → L2 → 相似度投票 | 无需拟合分类头的预测 |
+
+**证据分类**：论文结论以本地 21 页 arXiv v2 为准；实现事实以固定源码为准；下文具体 shape、参数量和内存数字是依据源码的静态推算，不是实际运行测量。
+HF 官方配置已经下载并保存为 `assets/DINO - 自监督视觉Transformer的涌现性质/sources/hf-dino-vits16-config.json`。
+该配置确认 `hidden_size=384`、`num_hidden_layers=12`、`num_attention_heads=6`、`intermediate_size=1536`、`image_size=224`、`patch_size=16`。
+它描述的是 Transformers `ViTModel` backbone，不含 DINO 的 65,536 维训练 head、crop 个数、teacher 温度或训练 epoch。
+不能把 HF 的 `intermediate_size=1536` 误写成 DINO head 的隐藏宽度 2048。
+另一个真实差异是 HF `layer_norm_eps=1e-12`，而官方 `vit_small` 显式使用 `eps=1e-6`（`vision_transformer.py:243–246`）；本次未加载权重比较两套实现的数值误差。
+
+### 11.2 全链路张量总表：B=2、ViT-S/16 与 ViT-S/8
+
+这里 `B=2` 表示每个进程、每种视图中有两张原始图像，仅为了使张量流可手算，**不是论文推荐训练 batch**。
+除显式改为 `patch_size=8` 外，使用训练入口默认 `vit_small`、8 个 local crops、2 个 global crops、输出维度 65,536。
+设视图顺序为 `G0,G1,L0,L1,L2,L3,L4,L5,L6,L7`，总视图数为 10。
+序列长度包含 CLS，按 `N=(H/P)×(W/P)+1` 计算，宽度恒为 384，6 个 attention heads，每头 64 维。
+以下 `/8` 是官方相同构造函数的显式变体，不是 `main_dino.py` 的默认 patch size。
+
+| 阶段 | ViT-S/16 的具体 shape | ViT-S/8 的具体 shape | 依据 |
+|---|---|---|---|
+| 单个 global crop batch | `[2,3,224,224]` | `[2,3,224,224]` | `main_dino.py:434–448` |
+| 单个 local crop batch | `[2,3,96,96]` | `[2,3,96,96]` | `main_dino.py:449–464` |
+| student 全部 global 合批 | `[4,3,224,224]` | `[4,3,224,224]` | `utils.py:614–620` |
+| student 全部 local 合批 | `[16,3,96,96]` | `[16,3,96,96]` | 同上，8×B |
+| 单个 global batch 的 patch 卷积输出 | `[2,384,14,14]` | `[2,384,28,28]` | `vision_transformer.py:126–130` |
+| 单个 global batch 的 patch tokens | `[2,196,384]` | `[2,784,384]` | flatten + transpose |
+| 单个 global batch 加 CLS | `[2,197,384]` | `[2,785,384]` | `vision_transformer.py:196–207` |
+| 单个 local batch 加 CLS | `[2,37,384]` | `[2,145,384]` | 6×6+1 / 12×12+1 |
+| student global 合批 tokens | `[4,197,384]` | `[4,785,384]` | 分辨率分组后实际前向 |
+| student local 合批 tokens | `[16,37,384]` | `[16,145,384]` | 分辨率分组后实际前向 |
+| 单个 global batch 每组 Q/K/V | `[2,6,197,64]` | `[2,6,785,64]` | `vision_transformer.py:80–89` |
+| 单个 global batch 注意力矩阵 | `[2,6,197,197]` | `[2,6,785,785]` | QKᵀ、沿 key 维 softmax |
+| 每幅视图 backbone 输出 | `[2,384]` | `[2,384]` | 最后 LayerNorm 后取 `[:,0]` |
+| student 汇集所有 CLS | `[20,384]` | `[20,384]` | `utils.py:625–629` |
+| teacher 汇集 global CLS | `[4,384]` | `[4,384]` | `main_dino.py:318` |
+| student MLP 隐藏层一/二 | `[20,2048]` / `[20,2048]` | 相同 | `vision_transformer.py:264–274` |
+| student bottleneck 与 L2 | `[20,256]` | `[20,256]` | `vision_transformer.py:273,287–290` |
+| student logits | `[20,65536]` | `[20,65536]` | head 最后投影 |
+| teacher logits | `[4,65536]` | `[4,65536]` | 同一 head 拓扑，独立参数 |
+| 运行 center | `[1,65536]` | `[1,65536]` | `main_dino.py:371` |
+| loss 内 student 分块 | 10 个 `[2,65536]` | 相同 | `chunk(10)` |
+| loss 内 teacher 分块 | 2 个 `[2,65536]` | 相同 | detach 后 `chunk(2)` |
+| 18 对跨视图 CE | 每对 `[2]` → mean → 标量 | 相同 | `main_dino.py:394–402` |
+
+不能把 `[20,384]` 理解为一张图的 20 个 patch；它是两张原图各 10 个视图的 **CLS 集合**。
+DINO v1 的这个损失不直接比较 patch token，也没有 mask token 或 patch 分类监督。
+跨代阅读时，先用本表分清 v1 的图像级目标，再进入 [[DINOv2 - 无监督鲁棒视觉特征]] 与 [[DINOv3 - 大规模自监督视觉基础模型]]，避免把后代组件倒灌到 v1。
+
+### 11.3 逐模块拆解
+
+#### 11.3.1 数据增强与 MultiCropWrapper：先按分辨率合批
+
+**输入输出与内部张量流。** `ImageFolder` 对每张 PIL 图像调用 `DataAugmentationDINO`，返回 10 个 crop，而不是预先堆成 `[B,10,3,H,W]`。
+DataLoader 按相同列表位置进行 batch 拼接，得到两个 `[2,3,224,224]` 和八个 `[2,3,96,96]`；标签虽然由数据集读取，但训练循环以 `(images, _)` 忽略（`main_dino.py:145–154,306`）。
+`MultiCropWrapper` 从 crop 的最后一维读取宽度，以 `unique_consecutive` 统计连续同尺寸组；默认边界是 `[2,10]`。
+它先把两个 global 拼成 `[4,3,224,224]`，再把八个 local 拼成 `[16,3,96,96]`，分别经过 backbone。
+得到 `[4,384]` 与 `[16,384]` 后沿 batch 维拼成 `[20,384]`，只调用一次 student head。
+teacher 输入列表只有 `images[:2]`，所以只需要一次 global backbone 前向和一次 head 前向。
+
+**为什么这么设计。** 分辨率不同的图不能直接沿 batch 维拼接；强行把 local resize 到 224 又会破坏 multi-crop 节省计算的目的。
+分组前向既复用向量化运算，又保持 crop 的原顺序，后续 `chunk` 才能恢复“第几个视图”。
+这里不是把所有图像相互配对；每个 chunk 内相同 batch 下标仍对应同一张原图。
+`unique_consecutive` 不是全局排序，而且只比较宽度；这适用于这里按顺序输出的正方形 crops，不能直接推广为任意混排、任意长宽列表。
+
+**关键超参。** 默认 global 面积比例范围是 `(0.4,1.0)`，local 为 `(0.05,0.4)`，局部裁剪个数为 8（`main_dino.py:108–117`）。
+这些 scale 是相对原图的裁剪面积比例，不是最终像素边长比例；最终尺寸固定为 224 和 96。
+共同增强为水平翻转概率 0.5、颜色扰动应用概率 0.8、灰度化概率 0.2。
+两个 global 的 blur 概率分别为 1.0 与 0.1；仅第二个 global 以 0.2 概率 solarization；local blur 概率为 0.5。
+归一化使用 ImageNet RGB mean `(0.485,0.456,0.406)` 与 std `(0.229,0.224,0.225)`（`main_dino.py:421–455`）。
+
+**代码与论文的差异。** PDF p.3 介绍的是一般 multi-crop 目标；p.18 的 scale 消融使用 6 个 local，p.9 Table 8 还测试 2/6/10 个 local。
+官方脚本默认 8 个 local，因此默认 loss 是 18 项，不能拿论文某个 6-local 实验直接声称默认有 14 项。
+没有发现这里存在额外的语义分割标签、负样本队列或局部 patch-level 蒸馏。
+
+#### 11.3.2 PatchEmbed、CLS 与位置插值
+
+**输入输出与内部张量流。** patchify 用 `Conv2d(3,384,kernel_size=P,stride=P)` 实现，与逐个非重叠 patch 做共享线性投影等价（`vision_transformer.py:116–131`）。
+在 `B=2,P=16,H=W=224` 下，`[2,3,224,224] → [2,384,14,14] → [2,196,384]`。
+`cls_token` 参数是 `[1,1,384]`，expand 为 `[2,1,384]`，前置后得到 `[2,197,384]`。
+/16 的基础位置参数是 `[1,197,384]`；96×96 local 仅有 36 个 patch，需要把其中空间部分从 14×14 插值成 6×6。
+/8 对应位置参数 `[1,785,384]`；global 为 28×28 patch，local 插值到 12×12，完整位置编码为 `[1,145,384]`。
+CLS 的位置向量单独保留，不随空间网格插值；源码用 bicubic，并对目标网格边长加 0.1 避免浮点舍入问题（`vision_transformer.py:174–194`）。
+
+**为什么这么设计。** 同一套 backbone 参数必须兼容 global、local 与可视化大图；位置表若硬性固定为 197 个 token，多尺度训练就无法共享模型。
+CLS 是视图级信息汇聚入口，位置插值则让同一物体在不同裁剪尺度下仍能通过相同注意力模块处理。
+/8 提升空间粒度，但不改变每个 token 的 384 维语义通道。
+
+**关键超参。** 训练入口默认 `patch_size=16`，/8 必须显式指定；默认基础 `img_size=[224]`、3 个输入通道。
+CLS 与位置参数采用 `std=0.02` 的截断正态初始化；这里的位置表是可学习参数，并非固定正弦编码（`vision_transformer.py:136–163`）。
+官方 `vit_small` 的 LayerNorm epsilon 为 `1e-6`；HF config 的 `1e-12` 不能无解释地覆盖源码设置。
+
+**代码与论文的差异。** PDF p.5 仅概括 bicubic 位置插值；源码额外体现 CLS 不插值与 `+0.1` 的数值处理。
+论文把 /16、/8 的参数量都四舍五入为约 21M；精确参数数目略有区别，见 11.4 节。
+可视化脚本还会把不能被 patch size 整除的底部/右侧像素裁掉，并不是 padding（`visualize_attention.py:172–177`）。
+
+#### 11.3.3 Transformer blocks 与三种不同的读出接口
+
+**输入输出与内部张量流。** 对 /16 的单个 global batch，输入为 `[2,197,384]`。
+QKV 联合线性投影得到 `[2,197,1152]`，reshape/permute 为 `[3,2,6,197,64]`，切出 Q、K、V 各 `[2,6,197,64]`。
+QKᵀ 得到 `[2,6,197,197]`，乘 `64^(-1/2)=0.125` 后沿 key 轴 softmax，再乘 V 并合并回 `[2,197,384]`。
+FFN 是 `384→1536→384`，两条残差都采用 pre-norm；12 个 block 不改变序列长度（`vision_transformer.py:49–113,150–156`）。
+/8 仅将上述 global 长度 197 改成 785，local 则分别为 37 或 145。
+
+| 读出函数 | 实际返回 | 不应混淆的对象 |
+|---|---|---|
+| `forward`，`vision_transformer.py:209–214` | 最终 LayerNorm 后的 CLS `[B,384]` | 不是所有 patch tokens |
+| `get_intermediate_layers`，`vision_transformer.py:225–233` | 最后 n 个 block 输出，各自经共享末端 LayerNorm | 用于线性评测与 token 读取 |
+| `get_last_selfattention`，`vision_transformer.py:216–223` | 最后一个 block 的 attention `[B,6,N,N]` | 不是 CLS embedding，也不是 65,536 维 head |
+
+**为什么这么设计。** backbone 同时具备视图级 CLS、空间 patch token 与 token 间注意力，但它们不能互换。
+训练 head 与 k-NN 需要最终 CLS；多层 linear probe 需要较深几层的表征；对象可视化需要最后一层 CLS 到空间 patch 的注意力。
+`return_attention=True` 会在最后 block 的 attention 计算后提前返回，不再执行该 block 的 attention 残差和 FFN，这与正常特征前向的返回位置不同。
+
+**关键超参。** ViT-S 为 12 层、384 宽、6 heads、head_dim=64、MLP ratio=4、QKV bias 开启（`vision_transformer.py:243–246`）。
+训练 student 使用从 0 线性递增到 0.1 的 stochastic depth；teacher 构建时未传该参数，默认是 0（`main_dino.py:162–166`；`vision_transformer.py:150–155`）。
+普通 dropout 与 attention dropout 默认均为 0；不要把 stochastic depth 0.1 写成 attention dropout 0.1。
+
+**代码与论文的差异。** “student/teacher 同构”指参数拓扑相同，不代表训练时随机正则化完全相同。
+参数初始化会拷贝相同数值，但 student 有 drop path、teacher 没有；这不新增 predictor，却增加了实际执行的不对称性。
+本段也把论文的“最后一层 attention”定位到了具体 block 内部，避免误把最终 LayerNorm 后 token 做相似度当作原 attention。
+
+#### 11.3.4 DINOHead：384→2048→2048→256→65536
+
+**输入输出与内部张量流。** 以 student 的 `[20,384]` 为输入，完整运算如下（`vision_transformer.py:257–291`）。
+
+| 顺序 | 操作 | 输出 shape | 激活或约束 |
+|---|---|---|---|
+| 1 | Linear 384→2048 | `[20,2048]` | GELU，无 BN |
+| 2 | Linear 2048→2048 | `[20,2048]` | GELU，无 BN |
+| 3 | Linear 2048→256 | `[20,256]` | 没有 GELU |
+| 4 | `normalize(p=2,dim=-1)` | `[20,256]` | 每个样本独立 L2 归一化 |
+| 5 | weight-normalized Linear 256→65536 | `[20,65536]` | 无 bias、无 softmax |
+
+teacher 的相同运算把上表 batch 维 20 改为 4，其参数来自独立网络，不与 student 共用同一个 Parameter。
+head 本身只产 logits；student 温度、teacher center 与温度都在 `DINOLoss` 中处理。
+因此“3 层 MLP”加上 bottleneck 后的末端线性层，实际总共有 **4 个 Linear**，与 PDF p.16 附录 C 的解释一致。
+
+**为什么这么设计。** 256 维归一化瓶颈把方向与幅值分开，使高维分配空间的训练更稳定。
+若直接把 2048 维隐藏层投影到 65,536 维，末层矩阵需要 134,217,728 个系数；256 维瓶颈只需要 16,777,216 个，为其 1/8。
+这解释了为什么输出维度很大却不意味着 backbone 输出也是 65,536 维，以及为什么下游要丢掉 head。
+这些是基于矩阵尺寸的计算解释，论文稳定性证据来自 p.16 的 bottleneck 消融，而不是本次训练验证。
+
+**关键超参。** `nlayers=3`、`hidden_dim=2048`、`bottleneck_dim=256`、`out_dim=65536`、`use_bn=False`。
+`last_layer.weight_g` 初始化为 1；默认 `norm_last_layer=True` 会冻结这个 scale，但 `weight_v` 仍可学习。
+`freeze_last_layer=1` 是另外一个机制：第一 epoch 取消整个 `last_layer` 的梯度，之后允许其可训练部分更新（`utils.py:144–149`）。
+
+**代码与论文的差异。** README 把 `--norm_last_layer false` 描述成“移除最后层归一化”，但源码无条件调用 `nn.utils.weight_norm`。
+真实变化只是让 `weight_g` 可训练，**不是删除 weight norm 重参数化，更不是删除 bottleneck 的 L2 normalization**。
+teacher 构建 head 时沿用默认 `norm_last_layer=True`，随后所有 teacher 参数都禁止梯度；但 `weight_g` 仍进入参数 EMA。当 student 放开 g 学习时，teacher 的 g 也会跟随变化；默认 student 冻结 g 时，两侧该值保持为 1（`main_dino.py:183–211,347–350`）。
+
+#### 11.3.5 DINOLoss：18 项配对、stop-gradient 与 center
+
+**输入输出与内部张量流。** `student_output=[20,65536]` 先除以 0.1，再按 crop 分成 10 个 `[2,65536]`。
+`teacher_output=[4,65536]` 使用进入当前迭代时的 center：先减 `[1,65536]`，除 teacher 温度，做 softmax，再 detach 并分成 2 块。
+teacher 的 softmax 与 student 的 log_softmax 都沿 **65,536 维输出轴**，不是 batch 维；center 则是每个输出坐标跨样本的运行均值。
+一对视图的运算先沿 K 求和得到 `[2]`，再对 B 求均值，最后所有合法视图对取平均（`main_dino.py:384–404`）。
+
+| teacher 视图 | student 视图索引 | 配对内容 | 项数 |
+|---|---|---|---:|
+| G0，索引 0 | 1,2,3,4,5,6,7,8,9 | G1 与 L0–L7 | 9 |
+| G1，索引 1 | 0,2,3,4,5,6,7,8,9 | G0 与 L0–L7 | 9 |
+| 被排除 | (0,0)、(1,1) | 同视图 teacher/student | 2 个候选被跳过 |
+
+$$L=\frac{1}{18}\sum_{q=0}^{1}\sum_{\substack{v=0,\ldots,9\\v\ne q}}\frac{1}{2}\sum_{b=0}^{1}\left[-\sum_{k=1}^{65536}P^t_{q,b,k}\log P^s_{v,b,k}\right]$$
+这里是 18 个 **视图对**、每对包含 2 个样本 CE，共 36 个逐样本 CE；不是 20×4 的全笛卡尔积。
+若 local 数变成 L，则视图对数是 `2×(L+1)`；L=6 对应 14，L=0 对应 2。
+center 更新用的是当前 teacher 的 **原始 logits**，不是 softmax 概率，也不是减过旧 center 的 logits。
+每进程原图 B=2 时，teacher 有 4 行；W 个进程先 `all_reduce(sum)`，再除 `4W`（`main_dino.py:411–416`）。
+
+$$\bar z_t=\frac{1}{2BW}\sum_{r=1}^{W}\sum_{q=0}^{1}\sum_{b=1}^{B}z^t_{r,q,b},\qquad c_{t+1}=0.9c_t+0.1\bar z_t$$
+
+**为什么这么设计。** 跳过同视图避免训练退化为对完全相同输入做直接复制，local 则从 global teacher 得到跨尺度目标。
+center 对不同输出维度的全局偏置做校正，低温 softmax 保留样本区分；两者不是同一个 normalization。
+全局统计让每个 rank 的 center 一致，同时不需要把所有 teacher logits 收集成一个巨矩阵；只 all-reduce `[1,65536]` 的和。
+由于 `drop_last=True` 且各 rank 使用同一 batch_size，源码的 `len(teacher_output)×world_size` 分母与这里的数据路径一致。
+
+**关键超参。** student temperature 0.1、center momentum 0.9 写在 `DINOLoss.__init__` 默认参数中，并不是这份入口 parser 的独立命令行选项。
+teacher 默认恒定 0.04；只有显式设 `teacher_temp=0.07,warmup_teacher_temp_epochs=30` 才采用论文式升温。
+温度以 epoch 索引 `teacher_temp_schedule[epoch]`，不是每个 iteration 重新线性插值；设 30 时对应 epoch 0–29 的 30 个采样点。
+
+**代码与论文的差异。** PDF Eq.(3) 写求和；代码对视图对数和 batch 都求均值，因此增减 local crops 时损失尺度不会按项数直接倍增。
+前文理论公式中的 B 是被平均的 teacher 样本数口径；在实际两-global 多进程路径中，应展开成 `2×原图batch×进程数`。
+当前概率使用旧 center，而函数返回 loss 前已写入下一步 center；不能误写成“先用当前 batch 更新 center，再计算当前 teacher 目标”。
+
+#### 11.3.6 优化器、运行状态与 teacher EMA 的严格顺序
+
+**输入输出与内部张量流。** 迭代开始的状态为 student 参数、teacher 参数、center、优化器状态与全局 iteration。
+每一步执行顺序可直接由 `main_dino.py:306–350,380–416` 读出。
+
+1. 按全局 iteration 设置 learning rate 与第一参数组的 weight decay。
+2. 当前 teacher 对 G0/G1 前向；当前 student 对全部 10 个视图前向。
+3. 使用旧 center 生成并 detach teacher 概率，计算 18 项平均 CE。
+4. `DINOLoss.forward` 内部基于刚才的 teacher 原始 logits 更新 center，为下一迭代保存状态。
+5. 对 student 清梯度、反向传播；若使用 AMP，先 scale，裁剪前再 unscale。
+6. 按参数张量裁剪梯度，然后在前 `freeze_last_layer` 个 epoch 把末层梯度置为 None。
+7. 执行 student optimizer step；AMP 分支还会更新 GradScaler。
+8. 在 `no_grad` 中，用更新后的 student 参数对 teacher 做 EMA。
+
+$$\theta^t_{t+1}=m_t\theta^t_t+(1-m_t)\theta^s_{t+1}$$
+center 与 teacher 参数是两套独立 EMA：前者平均 **logits**，后者平均 **参数**，动量分别为 0.9 与约 0.996→1。
+teacher 先从 student 的 state_dict 初始化，全部 `requires_grad=False`；不是从外部预训练 teacher 开始（`main_dino.py:207–211`）。
+checkpoint 同时保存 student、teacher、optimizer、epoch、args、`dino_loss.state_dict()`，AMP 开启时还保存 scaler（`main_dino.py:278–287`）。
+恢复训练不能只恢复 backbone；否则 center 与优化器历史丢失，动态目标不再连续。
+
+**为什么这么设计。** 当前 loss 的监督目标必须在 student step 前确定，否则会引入新的即时耦合。
+teacher EMA 在 student step 后，才能吸收本次学习；center 统计对应的仍是本步前向得到的旧 teacher logits。
+center 写入虽早于 backward，但新的 center 不会回头更改已 detach 的 teacher 概率。
+先裁剪再取消末层梯度，是固定实现的精确顺序，不应根据一般训练模板猜测。
+
+**关键超参。** AdamW；基础 LR `0.0005×(batch_size_per_gpu×world_size)/256`；LR warm-up 为 10 epochs，最低目标 `1e-6`。
+默认每卡 64 张原图，8 卡全局 batch=512、峰值 LR=0.001；16 卡 batch=1024、峰值 LR=0.002。
+B=2 的张量示例不是把 20 个 student crops 当作学习率缩放中的 batch=20。
+weight decay 从 0.04 到 0.4；bias 和一维参数免 weight decay（`utils.py:632–643`）。
+`clip_grad=3.0` 对每个参数张量各算 L2 norm 并裁剪，不是对所有参数拼接后做一次全局 norm 裁剪（`utils.py:132–141`）。
+EMA momentum 调度按 iteration；`cosine_scheduler` 最后采样点的索引是 `T-1`、分母为 T，所以数值趋近而不必精确等于终点 1（`utils.py:187–198`）。
+
+**代码与论文的差异。** PDF p.3 Algorithm 1 把 center 更新列在 student 更新和 teacher EMA 之后；源码把它封装进 loss，在 backward 之前执行。
+在本实现中，两者都使用同一步已经计算好的旧 teacher logits，且当前目标使用旧 center，因此正常执行时语义一致；若重新算 teacher logits 则不再等价。
+AMP 检出溢出时 optimizer step 可能被跳过，而源码没有用条件跳过后续 teacher EMA 或已经执行的 center 更新；这属于实现细节，不应声称本次做过异常恢复实验。
+对默认 BN-free ViT，EMA 循环遍历参数而不是全部 buffers；不要直接将这一描述扩展成所有 BN backbone 的状态更新规则。
+
+#### 11.3.7 线性评测与 k-NN：读哪个层决定测到什么
+
+**输入输出与内部张量流。** linear evaluation 丢弃 DINOHead，默认使用 teacher checkpoint；模型设为 eval，特征前向包在 `torch.no_grad()` 中，只优化 linear classifier（`eval_linear.py:39–62,103–109,164–183`）。
+对 `B=2` 的 ViT-S/16，`get_intermediate_layers(inp,4)` 返回 4 个 `[2,197,384]`；/8 返回 4 个 `[2,785,384]`。
+每个张量取 CLS 得 `[2,384]`，按层顺序拼接为 `[2,1536]`，最后 Linear 1536→1000 得 `[2,1000]`。
+这四个 block 是 1-based 的第 9–12 层，或代码 0-based 索引 8–11；每个输出都使用 backbone 共享的末端 LayerNorm。
+对 ViT-B，README 明确用 `n_last_blocks=1,avgpool_patchtokens=true`，把末层 CLS `[2,768]` 与 patch 平均 `[2,768]` 组成 `[2,1536]`。
+源码不是简单先平铺两段再拼接：它先 unsqueeze、拼成 `[2,768,2]` 后 reshape，因此得到按通道交错的 CLS/patch 坐标顺序（`eval_linear.py:166–170,208–212`）。
+对重新训练线性头，固定排列不改变表达能力；对直接加载已训练线性权重，排列顺序必须一致。
+
+**为什么这么设计。** PDF p.19 的消融显示 ViT-S 从多层 CLS 拼接受益，而 ViT-B 更适合末层 CLS 加 patch 平均。
+因此表 2 的 Small 与 Base 并非使用完全相同的读出规则，不能只根据 backbone 宽度比较 linear 分数。
+k-NN 则直接用最后一层 CLS：ViT-S 为 `[2,384]`，L2 归一化后与训练特征点积，再按 `exp(sim/0.07)` 加权投票（`eval_knn.py:80–82,95–105,143–172`）。
+不要把 1536 维 linear 输入或 65,536 维训练 logits 拿去替代论文的 384 维 ViT-S k-NN 表征。
+
+**关键超参。** linear 默认 `n_last_blocks=4,avgpool_patchtokens=False,checkpoint_key=teacher,num_labels=1000`。
+linear 的训练为 100 epochs、SGD momentum=0.9、weight decay=0，默认每卡 batch=128、参考 LR=0.001，且按全局 batch/256 缩放（`eval_linear.py:103–109,254–278`）。
+训练增强只有 RandomResizedCrop(224)、水平翻转与标准化；验证为 Resize(256) 后 CenterCrop(224)，不是 DINO 的 10-crop 增强（`eval_linear.py:65–90`）。
+k-NN 默认评估 k 为 `[10,20,100,200]`，投票温度 0.07；这个温度既不是 student 0.1，也不能被当成 teacher schedule（`eval_knn.py:193–204`）。
+
+**代码与论文的差异。** 此处 ViT-S 与 ViT-B 的推荐读出与 PDF p.19 一致，但 parser 不会因为 `arch=vit_base` 自动把 n 从 4 改成 1，必须显式设置。
+固定源码的 avgpool 拼接要求两边特征宽度相同，`n_last_blocks>1` 再开 avgpool 不能当作任意受支持组合；推荐的 n=1 路径没有该尺寸冲突。
+README 示例的部分 `--data_path /path/to/imagenet/train` 与源码自动追加 `train/val` 不一致；按代码应传包含 `train/` 和 `val/` 的 ImageNet 根目录（`eval_linear.py:71,91`）。
+使用已有 checkpoint 时必须核对 `module.`/`backbone.` 前缀和 missing/unexpected keys，不能仅看到 `strict=False` 没报错就判定权重正确加载（`utils.py:71–82`）。
+
+#### 11.3.8 Attention 可视化：概率质量阈值不是像素阈值
+
+**输入输出与内部张量流。** 单独调用 backbone 接口时，`B=2`、224×224、/16 的完整注意力为 `[2,6,197,197]`，CLS→patch 切片为 `[2,6,196]`。
+/8 对应 `[2,6,785,785] → [2,6,784]`；恢复空间网格分别为 `[2,6,14,14]` 与 `[2,6,28,28]`。
+但官方可视化脚本本身是 **B=1 单图路径**：默认 resize 到 `(480,480)`、patch=8，注意力为 `[1,6,3601,3601]`。
+它直接用 `attentions[0,:,0,1:]` 得 `[6,3600]`，只保留第 0 张图、CLS query 与非 CLS key（`visualize_attention.py:108,165–184`）。
+若要拓展到 B=2，必须逐图处理或保留 batch 维；直接照抄这个下标会静默丢掉第二张图。
+
+| 后处理步骤 | 默认 480×480、/8 的 shape | 精确含义 |
+|---|---|---|
+| 每 head 升序 sort | `[6,3600]` | 排序的是 patch attention 值 |
+| 除以 patch attention 总和 | `[6,3600]` | 去掉 CLS key 后重新归一化 |
+| cumulative sum | `[6,3600]` | 从低权重向高权重累计 |
+| `cumval > 1-threshold` | `[6,3600]` bool | 保留尾部高权重质量 |
+| `argsort(idx)` 还原位置 | `[6,3600]` bool | 恢复原 patch 空间顺序 |
+| reshape 与 nearest 插值 | `[6,60,60] → [6,480,480]` | 每 patch 扩展为 8×8 像素块 |
+
+设 `threshold=0.6`，判断条件是 `cumval>0.4`，不是 `attention>0.6`，也不是保留 60% 个 patch。
+由于跨过累计阈值的边界 patch 会被整体纳入，选中质量可略大于 60%，不一定精确等于 60%。
+例如归一化 patch 权重为 `[0.1,0.2,0.3,0.4]`，累计为 `[0.1,0.3,0.6,1.0]`，最终保留后两个 patch，总质量是 0.7。
+这只是离散阈值的手算例子，不是模型运行结果。
+
+**为什么这么设计。** 对每个 head 保留高响应概率质量，能适应不同图像和 head 的注意力集中程度；固定像素值阈值不能表达相同含义。
+阈值分支的归一化仅用于选择 mask，原热力图分支仍保留原始 CLS→patch 注意力数值（`visualize_attention.py:186–200`）。
+nearest 上采样不会凭空恢复 patch 内精细边界；可视化中的 objectness 不等于训练了分割解码器。
+
+**关键超参。** 默认 `arch=vit_small,patch_size=8,image_size=(480,480),threshold=None`。
+默认 **不生成阈值 mask**，只保存逐 head 热力图；需要显式传入 0.6 才对应主文 Figure 4 的质量比例设定。
+代码遍历全部 6 个 heads 保存图片，没有自动选最佳 head，也不计算 VOC Jaccard（`visualize_attention.py:202–213`）。
+未指定权重时，ViT-S/8 可视化默认指向 `dino_deitsmall8_300ep_pretrain`，注释称是论文可视化使用的模型（`visualize_attention.py:135–146`）。
+
+**代码与论文的差异。** 分类加载器的 /8 默认路径是 `dino_deitsmall8_pretrain`，可视化的默认路径则带 `300ep`；两个入口不能默认视为同一个权重文件（`utils.py:86–89`）。
+主文 p.8 Figure 4 写保留 60% 并展示 best head；附录 p.17 的跨 SSL 方法比较写保留 80%。
+本脚本只提供阈值与逐 head 输出，不能单独证明两组论文结果使用何种完整的最佳 head 选择/评分协议。
+本次未下载这两个权重、未运行可视化；已有五张论文图不是本次模型生成结果。
+
+### 11.4 参数、计算与内存账：不要把静态推算写成实测
+
+以下数字由固定源码层定义和纯算术复核，不依赖导入 torch、安装依赖或执行模型。
+/16 与 /8 的 12 个 Transformer blocks 参数相同，每个 block 有 1,774,464 个参数。
+计数包含两个 LayerNorm、带 bias 的 QKV/输出投影及两层 FFN；末端 LayerNorm、CLS、位置表和 patch 卷积另计。
+
+| 部分 | ViT-S/16 | ViT-S/8 | 计数说明 |
+|---|---:|---:|---|
+| patch 卷积含 bias | 295,296 | 74,112 | `384×3×P²+384` |
+| 可学习位置表 | 75,648 | 301,440 | `197×384` / `785×384` |
+| CLS 参数 | 384 | 384 | 两者相同 |
+| 12 blocks | 21,293,568 | 21,293,568 | `12×1,774,464` |
+| 最后 LayerNorm | 768 | 768 | weight 与 bias |
+| backbone 合计 | 21,665,664 | 21,670,272 | 不包含 DINOHead |
+| DINOHead 状态中的参数元素 | 22,352,128 | 22,352,128 | 含 65,536 个 weight_g |
+| 默认 student head 可训练参数 | 22,286,592 | 22,286,592 | 不计冻结 g；也未扣首 epoch 临时冻结 |
+
+head 参数数目不小于 Small backbone，因此论文表格约 21M 不能当作整个训练系统参数量。
+训练还有一套 teacher 参数副本；AdamW 状态只属于 student 中参与优化的参数，并且还需保存梯度和中间激活。
+center 的 `[1,65536]` FP32 存储为 256 KiB，它不是一个可训练分类头。
+
+| 单步阶段（B=2） | /16 长度 | /8 长度 | 宽度/层数 | backbone 调用与处理视图数 |
+|---|---:|---:|---|---|
+| student global 组 | 197 | 785 | 384 / 12 | 1 次，4 幅 crop，保留反向所需激活 |
+| student local 组 | 37 | 145 | 384 / 12 | 1 次，16 幅 crop，保留反向所需激活 |
+| teacher global 组 | 197 | 785 | 384 / 12 | 1 次，4 幅 crop，不反向 |
+| 普通 B=2 特征读出 | 197 | 785 | 384 / 12 | 1 次，只返回 2 个 CLS |
+| 可视化脚本默认 B=1、480² | 不属于默认 /8 路径 | 3601 | 384 / 12 | 1 次，末 block 提前返回 attention |
+
+“3 次 backbone 调用”不等于只编码 3 张图；训练单步实际处理 24 幅 crop，其中 student 20、teacher 4。
+在 B=2、6 heads 的单个 global batch 中，一层 attention 矩阵 /16 有 465,708 个元素，/8 有 7,394,700 个元素。
+仅该张量按 FP32 计算分别约 1.78 MiB 与 28.21 MiB；不包含 QKV、softmax 临时量、FFN、梯度、12 层累计及框架开销。
+/8 对 /16 的单张 global attention 平方项比值是 `(785/197)²≈15.88`，不是“整个网络必定慢 16 倍”。
+student 多裁剪合计的注意力平方项比值约 15.81，而线性投影、FFN、固定 65k head 与硬件调度有不同的扩展规律。
+默认可视化 B=1、480²、/8 的末层 attention 张量单独按 FP32 就约 296.80 MiB；若改 B=2，则约 593.59 MiB。
+这说明高分辨率 attention 可视化本身也可能吃内存；这些数字是张量存储估算，不是峰值显存承诺。
+论文 Table 2 的 1007/180 images/s 是 V100、每次 128 张的测量（PDF p.5 表注），不能当作本机或 B=2 的性能预测。
+
+### 11.5 默认、README 推荐与论文：逐项消除混淆
+
+| 项目 | 官方 parser 默认 / vanilla | README 提升配置或论文口径 | 证据 |
+|---|---|---|---|
+| epoch | 100 | README boosting 300；论文附录 D 的 DINO 主比较训练至 800 | `main_dino.py:92`；`README.md:163–202`；PDF p.17 |
+| teacher 起始温度 | 0.04 | 0.04 | `main_dino.py:68`；PDF p.5 |
+| teacher 最终温度 | 0.04 | README boosting 与论文主文 0.07 | `main_dino.py:71`；`README.md:188` |
+| teacher 温度 warm-up | **0 epochs** | 推荐与论文 30 | `main_dino.py:74–75`；PDF p.5 |
+| `norm_last_layer` | True，冻结 g | README Small boosting False，让 g 学习 | `README.md:189`；`vision_transformer.py:276–279` |
+| local crops 数 | 8 | 论文具体消融有 2/6/10，不能统一成 8 | `main_dino.py:112`；PDF p.9、18 |
+| patch size | 16 | /8 是显式变体；可视化入口默认 8 | `main_dino.py:50`；`visualize_attention.py:102` |
+| 全局 batch | 每卡 64×进程数 | vanilla 8 卡为 512，论文 16 卡为 1024 | `main_dino.py:90,239`；PDF p.5 |
+| AMP | True | /8 或不稳定时，源码 help 建议 False | `main_dino.py:50–54,78–81` |
+| mask 质量阈值 | 可视化默认 None | 主文 0.6；附录该比较写 0.8 | `visualize_attention.py:110–111`；PDF p.8、17 |
+
+特别是 `warmup_teacher_temp_epochs` 的 help 字符串写“Default: 30”，但真正 `default=0`；配置事实应以 parser 的赋值为准。
+README vanilla 的 69.3 k-NN / 74.0 linear、boosting 的 73.3 / 76.0 是各自运行配置的参考记录，不等于论文表 2 的 74.5 / 77.0（ViT-S/16）。
+README 还把精确复现各发布权重的参数指向 `args` 列（`README.md:157`）；本次没有下载这些 args/log 文件，也不把 boosting 命令冒充全部主表权重的训练配置。
+
+### 11.6 复现建议与本次执行边界
+
+本次执行范围只有源码克隆、PDF 提取及整页查看、HF 公开 config 下载、静态算术检查和 Markdown 编辑。
+**没有安装仓库依赖，没有下载任何 `.pth` / safetensors / ONNX 权重，没有执行预训练、linear probe、k-NN 或 attention 推理。**
+下列是将来复现时的检查路径，不是已完成的实验记录。
+
+1. 先选清楚目标：验证张量流、训练 vanilla、复现 boosting，还是评估发布权重；这四件事的参数与资源要求不同。
+2. 若只检查结构，优先实例化 `/16` backbone 并使用合成输入；若调用完整训练入口，仍需 CUDA/NCCL 分布式初始化，不能假定 B=2 就可在本机 CPU 直接跑（`utils.py:467–499`）。
+3. 不要为看默认值贸然运行 `main_dino.py --help`：parser 构造阶段已调用 `torch.hub.list("facebookresearch/xcit:main")`，可能联网（`main_dino.py:45–47`）；本次只静态读文件。
+4. 若做离线评测，应传真实且受信任的本地权重路径；路径缺失时加载器会退回官方联网下载，而不是仅给出警告后退出（`utils.py:83–107`）。
+5. `/8` 的 token 数显著增长，不能照搬 `/16` 的 batch 和 AMP 假设；先按源码提示评估关闭 FP16，再观察 loss 与数值稳定性。
+6. 调试时分别检查 10 个 crop 顺序、student/teacher logits 行数、18 个合法配对、center 是否跨 rank 一致，以及 teacher 是否完全没有梯度。
+7. 恢复训练应同时恢复 loss buffer 中的 center；改变 world size、batch 或 schedule 时，不能只凭模型权重正确加载就认为实验严格连续。
+8. 评测先核对读层、预处理、checkpoint_key 与线性特征排列；可视化则明确输入分辨率、patch size、阈值和具体权重版本。
+
+官方 README 记录的历史环境为 Python 3.6、PyTorch 1.7.1、CUDA 11.0、torchvision 0.8.2（`README.md:157`）。
+本次所核查的核心 ViT 训练路径没有要求单独编译自定义 CUDA 扩展；但可视化脚本还导入 cv2、skimage、matplotlib、requests，集群提交需要 submitit，这些都未安装或测试。
+后续三代串读应沿用相同的“checkpoint/config → 具体张量 → 损失 → 读出协议”核验方式，而不是只根据共同的 DINO 名称推断实现完全继承。
+
+## 12. 材料来源与本次核验范围
+
+- **论文主来源**：[[assets/DINO - 自监督视觉Transformer的涌现性质/sources/paper.pdf]]；SHA-256 为 `aa464cfd59a428890190bea1065823a491a853478b4fb2a25f5eb44d442ce296`，本次核验一致。
+- **真实阅读**：通过 `workbuddy-office-routing → workbuddy-pdf`，以 `-f md` 提取到 `/tmp/dino-v1-audit.3w14Tf/paper.md`；读取主文方法/实验和相关附录，重点交叉核对 p.3–5、p.16–19；关键公式、head、阈值和读层用整页图复核。
+- **官方代码**：固定 commit `7c446df5b9f45747937fb0d72314eb9f7b66930a`；直接读取 README、五个指定核心源码文件，并补读 `eval_knn.py` 核查 k-NN 读出；没有引用其他代源码来补造 v1 机制。
+- **官方 HF config**：https://huggingface.co/facebook/dino-vits16/resolve/main/config.json ，已保存 [本地配置](assets/DINO%20-%20自监督视觉Transformer的涌现性质/sources/hf-dino-vits16-config.json)，HTTP 返回的 HF revision 为 `abe3b354cb6a9b6f146096b14a4a9d7eecbcb4bd`，不同于 GitHub 源码 commit。
+- **五图保留**：图像文件不重绘、不覆盖；Figure 2 的现存裁剪不含原图注，已在正文和 sources.md 明确更正旧记录。
+- **详细溯源**：[[assets/DINO - 自监督视觉Transformer的涌现性质/sources.md]]，包含文件定位、核验日期、配置 SHA-256 和执行限制。
+- **跨代导航**：[[DINO - 自监督视觉Transformer的涌现性质|DINO v1]] ↔ [[DINOv2 - 无监督鲁棒视觉特征|DINOv2]] ↔ [[DINOv3 - 大规模自监督视觉基础模型|DINOv3]]；本次只编辑 v1 与其 sources.md，不修改 Paper-Index 或其他笔记。
+

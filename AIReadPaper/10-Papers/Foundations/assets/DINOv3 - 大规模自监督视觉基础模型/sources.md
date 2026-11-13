@@ -68,4 +68,112 @@
 
 - 论文主页：https://arxiv.org/abs/2508.10104
 - 所有本地图片均从官方 PDF 对应页面以完整图表区域裁剪，保留原始 Figure 编号和图注，不使用 PDF 内嵌位图碎片。
-- 本笔记中的模型、训练、结果和复现成本数字均以本地 `sources/paper.pdf` 为准。
+- 本笔记中的论文实验数字以本地 `sources/paper.pdf` 为准；2026-11-13 增补后，发布实现参数明确以锁定源码为准，算术推导单独标注，避免混淆论文值与代码值。
+
+## 2026-11-13 增补与重新核验
+
+### 1. 本轮写入范围与原件保护
+
+- 仅修改 `DINOv3 - 大规模自监督视觉基础模型.md` 与本同名 assets；不写 `Paper-Index.md`、DINO 或 DINOv2 笔记。
+- 保留原笔记的1–10章、四张原图以及原PDF；在原文基础上增补数学、实验、代码及协议边界，错误实现描述作原位纠正。
+- 用户已确认注册和备份，本轮不重新注册、不建立同名“新版”、不删除/移动/重命名任何文件。
+- 阅读日期：2026-11-13。本轮由当前执行者直接回读源码和原页，新增结论未依赖子代理转述。
+
+### 2. PDF身份、工具与页码
+
+| 项目 | 本轮核验结果 |
+|---|---|
+| 官方来源 | https://arxiv.org/pdf/2508.10104 |
+| 本地文件 | `sources/paper.pdf`，沿用2026-10-15已有文件，未重新覆盖 |
+| SHA256 | `c68dc50b1f73e1641a592f777984fc360759e84b7fe65ac4f6e1377927f20b2e` |
+| 页数 | 67；引用使用本地PDF从1起的页序，本轮查验页与印刷页号一致 |
+| 文字读取 | `workbuddy-office-routing → workbuddy-pdf`，官方 `scripts/run.sh` 的 `-f md` |
+| 图页读取 | 同一工具 `-f png --dpi 150`，整份67页临时渲染到 `/tmp` |
+| 图片处理 | 用现有PIL环境裁完整图表区域，未使用其他PDF库、未抽取碎片图 |
+| 文字与渲染临时目录 | `/tmp/dinov3-audit-50qhGNPe/`，不作为永久来源依赖 |
+
+- 新增表格重点核验 Table 1（p.8）、Table 3（p.19）、Table 7/8/9（p.24）、Table 13(a–c)（p.29）和 Figure 9（p.14）、Figure 16(a)（p.30）。这些页均以整页图经 ViewImage 核对表头和数值。
+- 原有实验追溯另核验 Table 4（p.20）、Figure 14（p.21）、Table 5（p.22）、Table 10/11/12（pp.26–28）、Table 14（p.30）、Table 16（p.33）。
+- 附录 C（p.58）与 D.12（p.66）已查看原页，用于验证学习率、EMA、KoLeo描述以及VGGT的输入/学习率/层拼接改动。
+- PDF自身已包含附录；本轮没有另行下载或伪造独立 supplementary.pdf。
+- 记录原文歧义：§6.1.5 p.21的large视频分辨率写1260/1440，Table 5 p.22图注写1260/1140；笔记保留歧义，不将猜测写成运行事实。
+
+### 3. 新增本地材料
+
+| 本地文件 | 原始URL | 日期 | 核验范围/用途 |
+|---|---|---|---|
+| `figures/05-gram-teacher-resolution-ablation.png` | https://arxiv.org/pdf/2508.10104 | 2026-11-13 | Figure 9(a–b)，p.14；同时保留定性、定量、面板标题和全图注 |
+| `sources/ssl_default_config.yaml` | https://github.com/facebookresearch/dinov3/blob/6876159a11b4df116f30f667f8c9888617df0751/dinov3/configs/ssl_default_config.yaml | 2026-11-13 | base默认值，防止将默认配置当作7B发布配方 |
+| `sources/dinov3_vit7b16_pretrain.yaml` | https://github.com/facebookresearch/dinov3/blob/6876159a11b4df116f30f667f8c9888617df0751/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml | 2026-11-13 | 主预训练、LR、EMA、head、crop、bias/norm |
+| `sources/dinov3_vit7b16_gram_anchor.yaml` | https://github.com/facebookresearch/dinov3/blob/6876159a11b4df116f30f667f8c9888617df0751/dinov3/configs/train/dinov3_vit7b16_gram_anchor.yaml | 2026-11-13 | Gram和local DINO权重、累计step、teacher更新 |
+| `sources/dinov3_vit7b16_high_res_adapt.yaml` | https://github.com/facebookresearch/dinov3/blob/6876159a11b4df116f30f667f8c9888617df0751/dinov3/configs/train/dinov3_vit7b16_high_res_adapt.yaml | 2026-11-13 | 五组绑定分辨率、Gram1.5、关闭重复刷新、LR上升段 |
+| `sources/hf-config-access-2026-11-13.json` | https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m/resolve/main/config.json | 2026-11-13 | 匿名访问HTTP401及restricted提示的记录；不是成功下载的config |
+
+四份YAML从真实checkout逐字复制，未做数值修改，不是手工转写的“近似配置”。
+
+Figure 9 的原页大小为1275×1651像素；PIL裁剪框为 `(133,145,1141,553)`，输出1008×408像素；裁剪后经ViewImage确认完整且不混入Figure 10。
+
+| 新材料 | SHA256 |
+|---|---|
+| `ssl_default_config.yaml` | `ab32485a2cc80712ab85ef4fe12113eea667902c9cf1f22859ad743a0758c41b` |
+| `dinov3_vit7b16_pretrain.yaml` | `70824221cff7c6308ec53f3066697b34774e289e6f8fdf47abc44c9e14675086` |
+| `dinov3_vit7b16_gram_anchor.yaml` | `189f59b48688d844ca4841a1fcce5c100fc46da3aff6734aba53f0eadd6358ad` |
+| `dinov3_vit7b16_high_res_adapt.yaml` | `b96ccdccb30d99d1420abc86c194441c208841946a59b43708868ff6e06308d0` |
+| `05-gram-teacher-resolution-ablation.png` | `1d7078063cec89e4d5d0d4268cfddc5bb0a38a183cf862ddd5194aded20a0e69` |
+
+### 4. 真实checkout与代码取证
+
+- 官方仓库：https://github.com/facebookresearch/dinov3
+- 本轮克隆目录：`/tmp/dinov3-audit-50qhGNPe/repo`，未把仓库复制进Vault。
+- 实际执行 `git checkout --detach 6876159a11b4df116f30f667f8c9888617df0751` 成功；`git show -s` 再次核验完整commit，工作树 `git status --short` 为空。
+- author date：`2026-07-15T14:56:56+01:00`。
+- committer date：`2026-07-15T14:56:56+01:00`。
+- commit标题：`Remove unused LinearW24 (2:4 sparsity layer) (#352)`。
+- 官方固定版本入口：https://github.com/facebookresearch/dinov3/tree/6876159a11b4df116f30f667f8c9888617df0751
+- 许可证以该版本README的DINOv3 License声明为准，不将其称作MIT/Apache许可；本轮不作法律适用判断。
+
+| 本轮直接阅读的路径 | 核验重点 |
+|---|---|
+| `README.md:642–699,862–864` | 推荐训练入口、checkpoint CLI overrides、许可名称 |
+| `dinov3/configs/config.py:40–54,66–90` | base/阶段/CLI优先级，v2不重复缩放 |
+| 四份已保存YAML | 主/修复/高分辨率实际值与base的覆盖关系 |
+| `dinov3/train/ssl_meta_arch.py:35–820` | 构造、heads、教师角色、mask、norm后字段、Gram重采样、加权及更新 |
+| `dinov3/train/train.py:155–235,382–421,531–544` | LR缩放、resume累计索引、optimizer→EMA→Gram更新顺序 |
+| `dinov3/train/cosine_lr_scheduler.py:54–85` | 线性/余弦/常数段及端点 |
+| `dinov3/train/param_groups.py:12–53,125–170` | 层级LR倍率、patch embedding额外倍率 |
+| `dinov3/models/vision_transformer.py:40–416` | QKV mask初始化、token顺序、local norm分支、动态RoPE、输出字段 |
+| `dinov3/layers/attention.py:30–118` | LinearKMaskedBias、QKV reshape、RoPE仅Q/K、SDPA |
+| `dinov3/layers/fp8_linear.py:17–141` | bias=None分支、FP8线性替代、对齐要求 |
+| `dinov3/layers/rope_position_encoding.py:16–121` | 坐标中心、periods、separate归一化、log-uniform jitter |
+| `dinov3/layers/patch_embed.py:61–89` | floor卷积、BHWD输出、无内部图像归一化 |
+| `dinov3/layers/block.py:21–210` | pre-norm残差、样本子集stochastic depth |
+| `dinov3/layers/ffn_layers.py:24–77` | MLP/SwiGLU隐藏宽度与2/3修正 |
+| `dinov3/layers/dino_head.py:11–67` | 瓶颈L2、普通无bias末层，无额外weight_norm |
+| `dinov3/data/augmentations.py:66–225` | 同几何不同分辨率、clean Gram输入、photometric分支 |
+| `dinov3/data/collate.py:21–78` | crop-major、mask分段上界、每crop倒数权重 |
+| `dinov3/loss/gram_loss.py:11–84` | float32、L2 normalize、image/batch分支、mean-MSE |
+| `dinov3/loss/dino_clstoken_loss.py:16–99` | 3轮Sinkhorn、温度、global/local交叉熵归一化 |
+| `dinov3/loss/ibot_patch_loss.py:20–117` | masked prototype监督、每图而非每patch简单平均 |
+| `dinov3/loss/koleo_loss.py:14–113` | 最近邻负log距离、分布式分组16样本 |
+| `dinov3/hub/backbones.py:61–142,277–491` | B/L/7B发布结构、QKV bias差异、文件hash prefix |
+
+### 5. 本轮纠错与推导边界
+
+1. 7B `qkv_bias=false` 时实际没有Q/K/V bias；`mask_k_bias=true`不会凭空添加Q/V bias。B/L为true时才实际屏蔽K段。
+2. LR规则包含额外4：`5e-5 * 4 * sqrt(4096/1024)=4e-4`，主训练LR与论文附录C一致，不能误记为冲突。
+3. 真正差异包括主YAML EMA0.994/论文0.999、iBOT hidden4096/论文Table2的8192、两global KoLeo/论文第一global描述。
+4. Gram和local DINO schedule在累计1M步后用1000步过渡；教师是在1.01M/1.02M/1.03M完成步数后另行刷新，两类更新不是一回事。
+5. Gram的Frobenius平方和与mean-MSE相差 `n*P^2` 归一化；L2发生在通道向量，不是对Gram矩阵做L2。
+6. 通道正交不变、只置换student patch通常改变loss、单图Gram不保证跨图语义对应，均为基于代码目标的数学推导，不是额外实验发现。
+7. 输出 `is_training=True` 只选择字典返回，实际训练随机性取决于 `.training`；教师在eval下仍能返回完整token字典。
+8. VGGT Table13不是冻结骨干实验，还包括592输入、较小LR与四层特征拼接；本文只核验论文描述，未声称执行独立VGGT代码。
+9. B=1/2的shape、FLOPs、MiB均标为静态推导；没有把纸面算术写成硬件速度、峰值显存或训练复现成绩。
+
+### 6. 获取限制与未执行声明
+
+- HF官方 `facebook/dinov3-vitb16-pretrain-lvd1689m/config.json` 的resolve/main公开请求返回 **HTTP401**，响应明确要求授权和认证；原始响应文本已写入JSON访问记录。
+- 未尝试其他账号、令牌、镜像或非授权途径；没有下载到HF config，不编造其内容、仓库revision或完整权重哈希。
+- **未下载任何模型权重，未安装DINOv3训练依赖，未运行模型前向、训练、蒸馏或下游评测。**
+- 本轮只执行Git取证、PDF读取/渲染、现有PIL裁图、配置复制与文档结构/哈希/算术校验。
+- 原有8位权重文件后缀仍仅为Hub内置hash prefix；完整SHA256和权重字节数未核验，不能据源码可访问推断权重可匿名下载。
+- 全局/稠密/数据/Gram/端到端VGGT各表保持原protocol，星号GT相机和不同评估协议明确分隔，不拼接跨表“总冠军”排名。

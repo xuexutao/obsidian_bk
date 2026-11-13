@@ -1,6 +1,8 @@
 # DINOv2 来源与图像溯源
 
 - 整理日期：2026-10-15
+- 更新日期：2026-11-13
+- 本轮核验：只读原有论文与图像，在 `/tmp` 克隆和检出官方源码、下载公开 HF 小配置；仅更新本清单与对应 DINOv2 笔记。
 - 对应笔记：`../../DINOv2 - 无监督鲁棒视觉特征.md`
 - 原则：论文方法、数字和图表以官方 PDF 为最高优先级；发布历史与模型命名以 Meta 官方项目页和 `facebookresearch/dinov2` 为准；后续影响以对应工作的官方论文 / 项目页为准。
 
@@ -102,7 +104,7 @@
 
 - 主配置：`dinov2/configs/train/vitg14.yaml`
   - `arch=vit_giant2`、`patch_size=14`、`drop_path_rate=0.4`、`ffn_layer=swiglufused`；
-  - DINO / iBOT 独立 heads，均为 131072 prototypes、384 bottleneck；
+  - DINO / iBOT 独立 heads，均为 131072 prototypes；**DINO bottleneck=384，iBOT bottleneck=256**。2026-11-13 逐键复核发现 `vitg14.yaml` 未覆盖 iBOT bottleneck，旧记“两者384”不正确；
   - 每卡 batch 12、teacher momentum 0.994、local crop size 98。
 - 基础配置：`dinov2/configs/ssl_default_config.yaml`
   - 2 global + 8 local；global 224；mask sample probability 0.5；mask ratio 0.1–0.5；KoLeo 0.1。
@@ -119,11 +121,11 @@
 ### 2.5 代码—论文差异取证结论
 
 - 当前代码类支持 register，不代表原论文 checkpoint 使用 register；原模型 `num_register_tokens=0`。
-- `vit_base` 源码为 12 blocks，已修正旧笔记中的 18。
-- `SSLMetaArch` 对两个 global CLS chunks 分别计算 KoLeo 后求和，不是只取第一个 crop。
+- `vit_base` 源码与官方 HF config 均为 12 blocks；但本地 PDF Table 17（p.31）确实印为18。2026-11-13 已查看150DPI页图确认，保留论文—实现差异，不将原文18视为抽取错误。
+- `SSLMetaArch` 对两个 global CLS chunks 分别计算 KoLeo 后求和；附录B.1（p.29）却明确写first global crop。二者均为per-GPU、不跨卡搜索；2026-11-13 将此改为明确版本差异，不再模糊原文。
 - 当前 Hub 用 518 构造发布 backbone；训练 YAML 的 224 是主训练 crop，两者由论文 10k 高分辨率适配衔接。
 - inference backbone 输出 $D$ 维 CLS/patch；131072 维 DINO/iBOT prototype logits 只属于训练 heads。
-- 2026-10-31 本轮以 detached checkout 逐文件复核 commit、`git show` 元数据、两份合并 YAML、`vision_transformer.py` 与 `ssl_meta_arch.py`；未使用搜索结果中的 fork 作为代码事实来源。
+- 2026-10-31 的旧记录已包含该 commit 与核心源码定位；本轮可核查的实际 detached checkout、`git show` 元数据、两份合并 YAML 及逐文件复核记录统一见第 8 节（2026-11-13），不把旧日期冒充本轮操作日期。
 
 ## 3. Register tokens 历史边界来源
 
@@ -208,7 +210,8 @@
 
 ## 5. 本地图像逐张溯源
 
-所有图均直接从 `sources/paper.pdf` 以 PyMuPDF 300 DPI 裁取，保留完整图与原始英文 caption，并在 2026-10-15 逐张使用图像读取工具检查边界、清晰度和完整性。
+历史记录：六张既有图于2026-10-15由 `sources/paper.pdf` 以 PyMuPDF 300 DPI 裁取，并记录过逐张边界检查。以下裁剪坐标与历史来源保留。
+2026-11-13 本轮**没有运行 PyMuPDF 或其他PDF工具**，没有重裁、替换、删除或移动图像；只通过指定 `workbuddy-pdf` CLI 提取全文与渲染页图，并用 ViewImage 实际抽查既有 `03-data-curation-pipeline.png`，确认Figure3完整清晰。
 
 ### 5.1 `figures/01-general-features.png`
 
@@ -303,7 +306,7 @@
 - OOD domain generalization：Table 6，PDF p.13。
 - 其他图像 / 视频分类：Table 7，PDF p.13。
 - 12 个迁移分类：Table 8，PDF p.14。
-- 实例检索：Table 9，PDF pp.14–15。
+- 实例检索：Table 9，PDF p.14（表格整张位于第14页）。
 - 语义分割：Table 10，PDF p.15。
 - 单目深度：Table 11，PDF p.16。
 - dense qualitative：Figures 7–10，PDF pp.17–19。
@@ -322,4 +325,169 @@
 - “zero-shot depth transfer”是 NYUd 上训练深度头后直接迁移 SUN RGB-D，而不是不使用任何深度监督。
 - LVD-142M 使用多个下游训练集做 retrieval seeds；论文同时做 test / validation relative dedup，并用未参与 curation 的数据集测试外域迁移。
 - 原始 DINOv2 论文无 registers；仓库后来的 `_reg` 模型不可倒写为原论文组件。
-- 本笔记所有 DINOv2 原论文数字以 2024-02-02 的 arXiv v2 / TMLR PDF 为准。
+- 本笔记所有 DINOv2 原论文数字以2024-02-02的arXiv v2 / TMLR本地PDF为准；2026-11-13实际重算其SHA-256与既有记录相同，未重新下载PDF。
+
+## 8. 2026-11-13 实际核验记录
+
+### 8.1 仓库 checkout 与日期
+
+- 官方 remote：`https://github.com/facebookresearch/dinov2.git`。
+- 临时工作目录：`/tmp/dinov2-audit-20261113.XU5AQR`。
+- clone位置：`/tmp/dinov2-audit-20261113.XU5AQR/repo`；使用 `git clone --no-checkout`，随后实际执行 `git checkout --detach 7764ea0f912e53c92e82eb78a2a1631e92725fc8`。
+- `git show -s --format='%H%n%aI%n%cI%n%s' HEAD` 返回完整commit：`7764ea0f912e53c92e82eb78a2a1631e92725fc8`。
+- author date：`2026-06-03T17:28:49+02:00`。
+- committer date：`2026-06-03T17:28:49+02:00`。
+- 标题：`Safely load weights from specified URLs (#598)`。
+- `git status --short` 输出为空；指定提交取得成功，无需选择替代提交。
+- 这里是2026年的实现快照，不冒充论文首次发布时的历史代码；后续register/dino.txt/细胞模型分支与原v2分开讨论。
+- 只用文件读取工具静态检查，没有import仓库模块、运行Hub、执行训练脚本或安装依赖。
+
+### 8.2 PDF 阅读链与图像复核
+
+实际使用的唯一PDF内容工具入口：
+
+```sh
+sh /Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/skills/workbuddy-pdf/scripts/run.sh --help
+```
+
+先加载 `workbuddy-office-routing`，再加载 `workbuddy-pdf`；以该入口对既有 `sources/paper.pdf` 执行：
+
+- `-f md`，输出 `/tmp/dinov2-audit-20261113.XU5AQR/paper.md`，成功解析32页。
+- `-f png --dpi 150`，输出 `/tmp/dinov2-audit-20261113.XU5AQR/pages/`，成功渲染32页。
+- 按顺序读完提取文本中主文pp.1–21、参考文献pp.21–28、附录A/B/C pp.29–32，而非仅搜索摘要或依赖旧笔记。
+- 普通Markdown抽取提示省略31个图像对象；因此图表结论另用页图核验，没有把文字抽取成功等同于图片已读取。
+- ViewImage实际查看页图：pp.8、9、10、12、13、14、15、16、29、30、31、32。
+- 覆盖Table1/2/3/4/5/6/7/8/9/10/11/15/16/17/18、Figure5/6以及附录A.3/A.4/B.1/B.2/B.3。
+- ViewImage另查看Vault既有Figure3：`figures/03-data-curation-pipeline.png`，确认两种数据池、三阶段箭头、合并数据池与caption没有裁断。
+- 六张原图的路径和内容未改；本轮没有重新裁图，未使用任何其他PDF工具。
+- `shasum -a 256`实际结果：`3add205547f3ece5fb1ac7a91720aa9fabf02d9cde29a096643ff022449f3e91`。
+
+### 8.3 静态核读文件与关键行
+
+| 文件 | 关键位置 | 本轮核验用途 |
+|---|---|---|
+| `README.md` | `README.md:11`、`:429`、`:508` | register历史、依赖要求、公开训练命令与论文配方区别 |
+| `hubconf.py` | `hubconf.py:7` | backbone、分类和depth入口及后续扩展分开 |
+| `dinov2/configs/ssl_default_config.yaml` | `:43`、`:50`、`:61`、`:89` | 基础head、mask、batch、温度与调度配置 |
+| `dinov2/configs/train/vitg14.yaml` | `:1` | 全文件逐键覆盖，包括iBOT bottleneck未覆盖 |
+| `dinov2/utils/config.py` | `:21`、`:40` | default/YAML/CLI合并顺序与sqrt LR scaling |
+| `dinov2/train/train.py` | `:65`、`:167`、`:253` | schedules、mask generator、optimizer→EMA顺序及日志 |
+| `dinov2/train/ssl_meta_arch.py` | `:132`、`:169`、`:183`、`:249` | teacher/student、共享/独立head、U padding与M切片 |
+| `dinov2/train/ssl_meta_arch.py` | `:278`、`:313`、`:324`、`:356` | 18项DINO平均、两次KoLeo、iBOT reduction、EMA |
+| `dinov2/loss/dino_clstoken_loss.py` | `:35`、`:63` | CLS SK的axis、all-reduce及student log-softmax |
+| `dinov2/loss/ibot_patch_loss.py` | `:62`、`:105` | masked-count全局规约、逐图mask权重与2B分母 |
+| `dinov2/loss/koleo_loss.py` | `:25`、`:38` | 本卡近邻、L2 normalize、eps与B=1退化 |
+| `dinov2/data/augmentations.py` | `:43`、`:96` | 几何/颜色增强、teacher复用global pixels |
+| `dinov2/data/transforms.py` | `:17`、`:42`、`:77` | GaussianBlur包装、mean/std、分类预处理 |
+| `dinov2/data/collate.py` | `:16`、`:20`、`:39` | crop-major、分层mask ratios、upperbound、weights |
+| `dinov2/data/masking.py` | `:49`、`:73` | block mask计数可能不足请求值 |
+| `dinov2/models/__init__.py` | `:14`、`:44` | 同构student/teacher构造与训练分辨率来源 |
+| `dinov2/models/vision_transformer.py` | `:97`、`:182`、`:216` | norm、position interpolation、mask/CLS/register顺序 |
+| `dinov2/models/vision_transformer.py` | `:301`、`:348`、`:380`、`:412` | 中间层零基索引、forward接口、B/g维度 |
+| `dinov2/layers/patch_embed.py` | `:65`、`:68` | 卷积patchify及输入整除断言 |
+| `dinov2/layers/attention.py` | `:69`、`:82` | SDPA与xFormers QKV布局差异 |
+| `dinov2/layers/block.py` | `:76`、`:197`、`:220`、`:267` | FFN名义hidden、子集取整与packing |
+| `dinov2/layers/swiglu_ffn.py` | `:14`、`:54` | 两路门控、2/3缩放、8对齐与fallback |
+| `dinov2/layers/mlp.py` | `:16` | distilled模型普通MLP结构 |
+| `dinov2/layers/layer_scale.py` | `:15` | 每通道gamma和参数账 |
+| `dinov2/layers/dino_head.py` | `:12`、`:36`、`:44` | 三层MLP+prototype、weight_g与L2 eps |
+| `dinov2/fsdp/__init__.py` | `:22`、`:76` | 实际sharding策略、mixed precision及reshard |
+| `dinov2/hub/backbones.py` | `:30`、`:87`、`:101` | 发布518基准网格、B/g入口、strict load |
+| `dinov2/hub/utils.py` | `:14`、`:17`、`:32` | 权重URL、加载辅助及CenterPadding |
+
+所有关键数字由本轮直接回读上述源码/配置并用纯Python算术复核，未委派子代理检索数字；算术脚本不导入torch、不导入仓库代码。
+合并配置是人工按键覆盖核验，不宣称运行了OmegaConf或真实训练config导出。
+
+### 8.4 官方 HF 小配置的固定 revision 与内容
+
+- 模型：`facebook/dinov2-base`，API确认 `private=false`、`gated=false`。
+- 元数据请求：`https://huggingface.co/api/models/facebook/dinov2-base`。
+- API实际返回revision：`f9e44c814b77203eaa57a6bdbbd535f21ede1415`。
+- API `lastModified`：`2024-01-17T08:27:01.000Z`；本次获取日期为2026-11-13。
+- API原始结果临时保存为 `/tmp/dinov2-audit-20261113.XU5AQR/hf-model.json`。
+- 下载时不用易漂移的 `resolve/main`，而使用上述完整revision。
+
+| 临时文件 | 官方固定来源 | 字节数 | SHA-256 |
+|---|---|---:|---|
+| `/tmp/dinov2-audit-20261113.XU5AQR/config.json` | `https://huggingface.co/facebook/dinov2-base/resolve/f9e44c814b77203eaa57a6bdbbd535f21ede1415/config.json` | 548 | `f7ff4cfa73d2f70647dbf6950541ad25d73082d54c2e7e9bded160c7656b2a70` |
+| `/tmp/dinov2-audit-20261113.XU5AQR/preprocessor_config.json` | `https://huggingface.co/facebook/dinov2-base/resolve/f9e44c814b77203eaa57a6bdbbd535f21ede1415/preprocessor_config.json` | 436 | `14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828` |
+
+遵守“只编辑现有两份Markdown”的范围，小配置不新增到Vault附件目录；为避免 `/tmp` 清理后失去关键证据，在此保留已读JSON的全部字段（格式紧凑化，SHA对应原下载文件）：
+
+```json
+{
+  "architectures": ["Dinov2Model"],
+  "attention_probs_dropout_prob": 0.0,
+  "drop_path_rate": 0.0,
+  "hidden_act": "gelu",
+  "hidden_dropout_prob": 0.0,
+  "hidden_size": 768,
+  "image_size": 518,
+  "initializer_range": 0.02,
+  "layer_norm_eps": 1e-06,
+  "layerscale_value": 1.0,
+  "mlp_ratio": 4,
+  "model_type": "dinov2",
+  "num_attention_heads": 12,
+  "num_channels": 3,
+  "num_hidden_layers": 12,
+  "patch_size": 14,
+  "qkv_bias": true,
+  "torch_dtype": "float32",
+  "transformers_version": "4.31.0.dev0",
+  "use_swiglu_ffn": false
+}
+```
+
+```json
+{
+  "crop_size": {"height": 224, "width": 224},
+  "do_center_crop": true,
+  "do_convert_rgb": true,
+  "do_normalize": true,
+  "do_rescale": true,
+  "do_resize": true,
+  "image_mean": [0.485, 0.456, 0.406],
+  "image_processor_type": "BitImageProcessor",
+  "image_std": [0.229, 0.224, 0.225],
+  "resample": 3,
+  "rescale_factor": 0.00392156862745098,
+  "size": {"shortest_edge": 256}
+}
+```
+
+配置构造image_size=518与预处理crop=224应同时记录；没有用这两份JSON证明PyTorch/HF权重逐tensor一致。
+
+### 8.5 本轮纠错与未核验边界
+
+- Table2 pp.8的ADE：**48.5>47.7**，未整理网页图在这一列更高；原笔记已正确，本轮保留并补足短训练、无高分辨率适配条件。
+- KoLeo：附录B.1的first crop与当前代码two crops求和是明确差异；日志又除2，不能混同训练标量。
+- MIM：Table3b p.9中ADE提升2.9 mIoU、Oxford下降0.4 mAP，不能宣称iBOT对所有任务单调提升。
+- iBOT bottleneck从旧记384改成合并配置实际256，新增两头参数账：58593664与41554176。
+- iBOT head先算upperbound容量U，再截取有效M；不再把 `[M,K]` 当作唯一真实计算shape。
+- SK为全局prototype边际，KoLeo近邻为per-GPU；iBOT count不能用本卡M乘world_size代替。
+- 附录A.4 cluster条件从“至少3”改成“超过3”；主文1.2B与附录1.3B不再无证据归因为四舍五入。
+- Table17的ViT-B18层与源码/HF12层并列记录；没有对未下载checkpoint做逐层证实。
+- Figure5不是8个分割任务；Table11深度指标是RMSE，lin.4不是最后四层；Table9表格页码收紧到p.14。
+- Table7的SSv2中iBOT38.7略高于DINOv2-g38.3；Table10的49.0/53.0/60.2分属不同设置。
+- Table12与正文的地区/收入差百分比不能直接对齐；保留表格百分点差，不把25.7%/31.7%声称为可由表格直接计算的相对下降。
+- 保留已有后续影响章节及其历史来源，但本轮没有重新下载Depth Anything、VGGT、DINO-WM或DINOv3论文来核验这些后续工作；它们不作为本轮新增代码/实验结论的证据。
+- **未下载大权重**：未取 `.pth`、`.bin`、`.safetensors`，其SHA-256、字节数与checkpoint tensor内容仍未核验；仅HF两个小JSON有本轮实测哈希。
+- **未运行训练或推理**：未import仓库、未做forward/backward、未测试CUDA/xFormers/FSDP、未重跑benchmark；B=1/2张量、MAC与参数量均明确为静态推导。
+- 没有安装软件、修改源码、删移动重命名文件；临时克隆与PDF页图留在 `/tmp`，PDF与六张原图保持不变。
+- 原有 `Paper-Index.md` 的注册只读核对，不更新索引，不改v1/v3或其他笔记。
+
+### 8.6 三代笔记导航
+
+- [[DINO - 自监督视觉Transformer的涌现性质]]：前代技术背景，只添加链接，不修改文件。
+- [[DINOv2 - 无监督鲁棒视觉特征]]：本轮唯一精读正文目标。
+- [[DINOv3 - 大规模自监督视觉基础模型]]：后代阅读入口，只添加链接，不将其内容反写为v2证据。
+
+### 8.7 最终静态验收
+
+- 正文实计1880行，相对用户提供的原1463行净增417行；新增12.7–12.12区域去空行、分隔行并按文本去重后有316行，且这316行不与区域外内容逐行重复。该计数不把空行当新增实质内容。
+- 正文20条块公式均为双美元符号紧贴内容的单行格式；两份Markdown的标题父子编号、标题层级和代码围栏检查通过，无未编号四级标题。
+- 12.9下12个核心模块均包含输入输出、为什么、关键超参、代码与论文差异四段；原有第12章及后续章节保留。
+- 六张图片仍为相对 `assets/` 引用，引用无重复且目标文件均存在；两份Markdown中的三代内链均唯一解析到已有笔记。
+- 再次复核指定commit及作者/提交日期、干净工作树、PDF与两个HF JSON的SHA-256；本清单嵌入的两份JSON解析后与下载内容完全一致。
+- 以不导入仓库的纯Python算术再次断言两个head参数、MAC、U行logits容量、SwiGLU的2736对齐和ViT-B参数总数；这些仍是静态推导，不是运行模型的测试结果。

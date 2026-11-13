@@ -9,6 +9,7 @@ doi: null
 source: https://arxiv.org/abs/2508.10104
 project: null
 code: https://github.com/facebookresearch/dinov3
+code_commit: "6876159a11b4df116f30f667f8c9888617df0751"
 tags:
   - self-supervised-learning
   - vision-foundation-model
@@ -17,7 +18,7 @@ tags:
   - visual-encoder
   - VLM-backbone
 created: 2026-10-15
-updated: 2026-10-31
+updated: 2026-11-13
 ---
 
 # DINOv3：大规模自监督视觉基础模型
@@ -30,6 +31,9 @@ updated: 2026-10-31
 | 作者 / 机构 | Oriane Siméoni、Huy V. Vo、Maximilian Seitzer 等；Meta AI Research、WRI、Inria |
 | 论文 | [arXiv:2508.10104](https://arxiv.org/abs/2508.10104) |
 | 归档领域 | 基础模块 / 视觉基础模型 |
+| 代码 | **官方代码已开源**，覆盖训练、蒸馏、推理与部分评估；使用 DINOv3 License，不等于数据和权重均可匿名取得。 |
+| 本轮核验 | 2026-11-13；固定 commit 的静态阅读与论文原页核对，未下载模型权重、未安装训练依赖、未运行前向/训练/评测。 |
+| 系列导航 | [[DINO - 自监督视觉Transformer的涌现性质]] → [[DINOv2 - 无监督鲁棒视觉特征]] → [[DINOv3 - 大规模自监督视觉基础模型]] |
 | 核心关键词 | 大规模自监督学习、稠密视觉特征、Gram anchoring、7B ViT、蒸馏、高分辨率适配、文本对齐 |
 | 本地原文 | `assets/DINOv3 - 大规模自监督视觉基础模型/sources/paper.pdf` |
 | 重要性评估 | **★★★★★（5/5）**：它不仅扩大 DINO 系列规模，更定位并修复了“大模型长训练使稠密特征变差”的关键失效模式，使自监督视觉编码器同时具备强全局语义与强局部几何。 |
@@ -58,7 +62,7 @@ DINOv2 已证明，不依赖人工标签或图文元数据的自监督学习（S
 
 ![](assets/DINOv3%20-%20大规模自监督视觉基础模型/figures/01-ssl-and-dense-features.png)
 
-> **图 1：SSL 的演进与 DINOv3 的稠密特征定位。** 左上显示 SSL 在 ImageNet 线性探测上已追上监督/弱监督方法；左下显示 DINOv3 在深度、跟踪、分割上显著超过最佳弱监督骨干；右侧自然图像和遥感图像的 PCA 特征图说明无标签预训练能形成清晰、跨领域的空间结构。来源：论文 Figure 1，p.2。
+> **图 1：SSL 的演进与 DINOv3 的稠密特征定位。** 左上显示 SSL 在 ImageNet 线性探测上已追上监督/弱监督方法；左下显示 DINOv3 在深度、跟踪、分割上显著超过最佳弱监督骨干；右侧自然图像和遥感图像的 PCA 特征图说明无标签预训练能形成清晰、跨领域的空间结构。来源：论文 Figure 1，PDF p.2，https://arxiv.org/pdf/2508.10104 。
 
 ### 1.3 核心贡献
 
@@ -66,7 +70,7 @@ DINOv2 已证明，不依赖人工标签或图文元数据的自监督学习（S
 2. **6.7B 参数自监督视觉教师**：构建 40 层、4096 维、patch size 16、带 axial RoPE 与 register tokens 的 ViT-7B，将 DINO+iBOT 路线扩展到 7B 量级。
 3. **Gram anchoring**：用早期、局部性更好的教师约束 student patch 的 Gram matrix，从关系结构而不是特征坐标本身恢复局部一致性。
 4. **高分辨率适配与多学生蒸馏**：把 7B 教师压缩到 ViT-S/B/L/H+ 和 ConvNeXt 系列，并让模型在远高于训练分辨率的输入上保持稳定。
-5. **冻结骨干的广泛验证**：在分割、深度、3D 对应、视频跟踪、检测、VGGT 等任务上，仅训练轻量 probe/decoder 或直接做非参数推理即可达到强结果。
+5. **冻结骨干与系统迁移的广泛验证**：在分割、深度、3D 对应、视频跟踪、检测中，训练 probe/decoder 或直接做非参数推理即可达到强结果；**VGGT 是另一个会微调 backbone 的系统迁移实验**（§6.3.4，p.28），不能并入“全部冻结”的结论。
 
 ---
 
@@ -85,12 +89,7 @@ DINOv2 已证明，不依赖人工标签或图文元数据的自监督学习（S
 
 主训练沿用并扩展 DINOv2 的三类信号：
 
-$$
-\mathcal{L}_{\text{Pre}}
-= \mathcal{L}_{\text{DINO}}
-+ \mathcal{L}_{\text{iBOT}}
-+ 0.1\,\mathcal{L}_{\text{DKoleo}}.
-$$
+$$\mathcal{L}_{\text{Pre}}=\mathcal{L}_{\text{DINO}}+\mathcal{L}_{\text{iBOT}}+0.1\,\mathcal{L}_{\text{DKoleo}}.$$
 
 其中：
 
@@ -125,8 +124,8 @@ DINOv3 教师从 DINOv2 的 1.1B ViT-g 扩为 **6.7B ViT-7B**：仍为 40 blocks
 - 256 GPUs、global batch 4096；
 - 每 batch 约 3.7M tokens；
 - AdamW，bfloat16 与 FP8 matrix multiplication；
-- 论文训练口径为 1M steps 与常数日程；发布 `dinov3_vit7b16_pretrain.yaml` 则把 `schedules.lr.peak=end` 写为 $5\times10^{-5}$、warmup 100K，并再经 `sqrt_wrt_1024` scaling rule 处理。两种数值口径不能不加说明地混用；
-- weight decay 0.04，layer-wise LR decay 0.98，stochastic depth 0.4，EMA 0.999。
+- 论文训练口径为 1M steps、warmup 100K、实际常数 LR $4\times10^{-4}$（附录 C，p.58）；发布 `dinov3_vit7b16_pretrain.yaml` 的 `schedules.lr.peak=end=5e-5` 乘上 `4*sqrt(global_batch/1024)`，在 global batch=4096 时恰为 $4\times10^{-4}$。**这是缩放前后口径，不是论文与代码的 LR 冲突**；
+- weight decay 0.04，layer-wise LR decay 0.98，stochastic depth 0.4；论文附录 C，p.58 的 EMA 为 0.999，但发布主预训练 YAML 的 `schedules.momentum` 为 **0.994**，修复/高分辨率 YAML 才为 0.999。
 
 这种设计把“训练多久”从预设超参数变成可由下游性能决定的开放过程，但也暴露了稠密特征退化。
 
@@ -136,7 +135,7 @@ DINOv3 教师从 DINOv2 的 1.1B ViT-g 扩为 **6.7B ViT-7B**：仍为 40 blocks
 
 ![](assets/DINOv3%20-%20大规模自监督视觉基础模型/figures/02-dense-feature-degradation.png)
 
-> **图 2：长训练中的稠密特征退化。** 200K 时相似度集中于参考物体局部；到 600K—1M 时，高响应扩散到无关 patch，花朵轮廓和羊的局部结构明显破碎。来源：论文 Figure 6，p.11。
+> **图 2：长训练中的稠密特征退化。** 200K 时相似度集中于参考物体局部；到 600K—1M 时，高响应扩散到无关 patch，花朵轮廓和羊的局部结构明显破碎。来源：论文 Figure 6，PDF p.11，https://arxiv.org/pdf/2508.10104 。
 
 这不是 DINOv2 论文所讨论的 high-norm outlier：register token 已让 patch norm 保持稳定。真正变化是 **CLS 与 patch 越来越相似，全局判别目标逐步压过局部结构目标**。换言之，iBOT 并不足以长期稳定地约束 patch 之间的几何关系。
 
@@ -144,30 +143,19 @@ DINOv3 教师从 DINOv2 的 1.1B ViT-g 扩为 **6.7B ViT-7B**：仍为 40 blocks
 
 给定一幅图像的 $P$ 个 patch，student 与 Gram teacher 的 L2-normalized patch feature 分别组成：
 
-$$
-X_S, X_G \in \mathbb{R}^{P\times d}.
-$$
+$$X_S,X_G\in\mathbb{R}^{P\times d}.$$
 
-Gram matrix $XX^\top\in\mathbb{R}^{P\times P}$ 记录图像内任意两个 patch 的点积，也就是完整的两两相似关系。DINOv3 定义：
+Gram matrix $XX^\top\in\mathbb{R}^{P\times P}$ 记录图像内任意两个 patch 的点积，也就是完整的两两相似关系。DINOv3 发布代码采用以下均值形式：
 
-$$
-\mathcal{L}_{\text{Gram}}
-= \operatorname{mean}\!\left[\left(X_SX_S^\top-X_GX_G^\top\right)^2\right].
-$$
+$$\mathcal{L}_{\text{Gram}}=\operatorname{mean}\!\left[\left(X_SX_S^\top-X_GX_G^\top\right)^2\right].$$
 
-论文可用 Frobenius 范数表达同一目标，但发布代码调用 `torch.nn.MSELoss()`，即对 batch 与 $P^2$ 个 Gram 元素取均值，而不是未归一化求和。
+论文式 (2)，p.12 明确写为 Frobenius 范数平方；发布代码调用 `torch.nn.MSELoss()`，即对 batch 与 $P^2$ 个 Gram 元素取均值，而不是未归一化求和。两种写法约束同一关系误差，但数值尺度不同，精确归一化关系见3.7.1。
 
 这里的 Gram teacher 取自较早训练阶段，因为它的局部一致性更好。核心优点是：该损失**不要求 student 逐 patch 复制 teacher 的绝对向量**；只要 patch 间关系保持，整个特征空间仍可旋转、迁移并继续学习新的全局语义。这比直接 feature regression 更少束缚模型容量。
 
 在 1M steps 后才启动修复阶段：
 
-$$
-\mathcal{L}_{\text{Ref}}
-= w_D\mathcal{L}_{\text{DINO}}
-+ \mathcal{L}_{\text{iBOT}}
-+ w_{DK}\mathcal{L}_{\text{DKoleo}}
-+ w_{\text{Gram}}\mathcal{L}_{\text{Gram}},
-$$
+$$\mathcal{L}_{\text{Ref}}=w_D\mathcal{L}_{\text{DINO}}+\mathcal{L}_{\text{iBOT}}+w_{DK}\mathcal{L}_{\text{DKoleo}}+w_{\text{Gram}}\mathcal{L}_{\text{Gram}}.$$
 
 其中 $w_{\text{Gram}}=2$。Gram teacher 每 10K steps 更新一次，最多三次，使锚点随修复后的 EMA teacher 前移。尽管在非常晚的 1M steps 才加入，该目标仍能“修复”已经严重退化的局部特征；同时 iBOT loss 会更快下降，而 DINO global loss 基本不受影响，支持“局部关系与全局语义可相对独立优化”的判断。
 
@@ -175,7 +163,11 @@ $$
 
 普通 student 仍处理 256 分辨率，但 Gram teacher 接收 2× 分辨率图像（512），再将其 feature map 以 bicubic 方式下采样回 student 尺寸。高分辨率先捕获更细局部结构，下采样再平滑异常 patch；最终用这组特征计算 $X_GX_G^\top$。论文记该目标为 $\mathcal{L}_{\text{HRef}}$。
 
-Figure 9 的消融显示：
+Figure 9(b)，p.14 的消融显示（下表每个数值均来自该面板，不与最终 Table 3 的不同阶段结果混算）：
+
+![](assets/DINOv3%20-%20大规模自监督视觉基础模型/figures/05-gram-teacher-resolution-ablation.png)
+
+> **论文 Figure 9：高分辨率 Gram teacher 的完整方法消融。** (a) 并列给出输入、256 特征、512 特征下采样及原 512 特征，说明“先高分辨率提特征再下采样”不同于直接低分辨率编码；(b) 同时控制 teacher checkpoint 与分辨率，展示局部结构修复的收益主要落在 ADE20K/NYUv2，而不是 ImageNet 分类。来源：Figure 9(a–b)，PDF p.14，https://arxiv.org/pdf/2508.10104 。2026-11-13 从 150 DPI 整页渲染裁出双面板和完整图注，并经 ViewImage 核验；不是提取的位图碎片。
 
 | 设置 | IN1K Linear ↑ | ADE20K mIoU ↑ | NYUv2 RMSE ↓ |
 |---|---:|---:|---:|
@@ -189,11 +181,11 @@ Figure 9 的消融显示：
 
 ![](assets/DINOv3%20-%20大规模自监督视觉基础模型/figures/03-gram-anchoring-results.png)
 
-> **图 3：Gram anchoring 的定量恢复。** 在 1M steps 后加入 $\mathcal{L}_{\text{Ref}}$，VOC 与 ADE20K mIoU 在前 10K 修复 steps 内迅速反弹；高分辨率 Gram 目标 $\mathcal{L}_{\text{HRef}}$ 进一步提升稠密性能，而 ObjectNet 全局准确率保持稳定。来源：论文 Figure 8，p.13。
+> **图 3：Gram anchoring 的定量恢复。** 在 1M steps 后加入 $\mathcal{L}_{\text{Ref}}$，VOC 与 ADE20K mIoU 在前 10K 修复 steps 内迅速反弹；高分辨率 Gram 目标 $\mathcal{L}_{\text{HRef}}$ 进一步提升稠密性能，而 ObjectNet 全局准确率保持稳定。来源：论文 Figure 8，PDF p.13，https://arxiv.org/pdf/2508.10104 。
 
 ![](assets/DINOv3%20-%20大规模自监督视觉基础模型/figures/04-gram-anchoring-recovery.png)
 
-> **图 4：Gram anchoring 的定性恢复。** 中间行是未做高分辨率 Gram 修复的噪声相似度图，底行重新形成围绕花朵、鸟、食物、海豹和羊群的连贯局部响应。它说明修复的不是“更锐的像素”，而是 patch 关系图重新获得对象级结构。来源：论文 Figure 10，p.14。
+> **图 4：Gram anchoring 的定性恢复。** 中间行是未做高分辨率 Gram 修复的噪声相似度图，底行重新形成围绕花朵、鸟、食物、海豹和羊群的连贯局部响应。它说明修复的不是“更锐的像素”，而是 patch 关系图重新获得对象级结构。来源：论文 Figure 10，PDF p.14，https://arxiv.org/pdf/2508.10104 。
 
 ### 3.6 后训练：分辨率适配、蒸馏与文本对齐
 
@@ -210,6 +202,80 @@ Figure 9 的消融显示：
 DINOv3 本体是纯视觉编码器，不原生理解文字。论文遵循 LiT/dino.txt：冻结视觉 backbone，从头训练 text encoder，并在视觉侧增加两层 transformer；将 mean-pooled patch embedding 与 CLS token 拼接后对齐文本。这样既保持全局图文检索，又把局部 patch 带入文本对齐。
 
 ---
+
+### 3.7 Gram 目标的数学精读：保留什么、放开什么
+
+#### 3.7.1 L2 归一化、Gram 与均方误差是三步，不是三个同义词
+
+【论文】式 (2)，p.12 先把每个 patch 的特征向量 L2 归一化，再匹配 Gram；论文写的是 Frobenius 范数平方。
+
+【代码】`dinov3/loss/gram_loss.py:49–84` 先转 float32，沿最后的通道维 `F.normalize`，分别做矩阵乘法，最后调用默认 `reduction='mean'` 的 `MSELoss`。
+
+设当前一组 global crops 数为 $n=2B$、每图 patch 数为 $P$，$z_{bi}$ 表示归一化前的第 $i$ 个 patch 特征。
+
+$$x_{bi}=\frac{z_{bi}}{\max(\lVert z_{bi}\rVert_2,\epsilon)},\qquad C_{b,ij}=x_{bi}^{\top}x_{bj}.$$
+
+$$\mathcal L_{Gram}^{code}=\frac{1}{nP^2}\sum_{b=1}^{n}\sum_{i=1}^{P}\sum_{j=1}^{P}(C^S_{b,ij}-C^G_{b,ij})^2=\frac{1}{nP^2}\sum_{b=1}^{n}\lVert C_b^S-C_b^G\rVert_F^2.$$
+
+由此可见，“使用 L2”指特征归一化；“Frobenius”指整个关系矩阵的误差；“mean-MSE”额外规定按多少个元素归一化。三者必须同时说清。
+
+固定 $P$ 时，mean 与 sum 的差别可吸收到 loss 权重中；改变输入分辨率后仍沿用同一权重，就不再等价。
+
+【推导】对于 $P=256$，每图分母为 $65,536$；对于 $P=2304$，分母为 $5,308,416$，相差 81 倍。把 mean 改 sum 会把这种分辨率变化带入有效正则强度。
+
+单位向量的 Gram 对角线理论上全为 1，因此对角线几乎不提供训练信号，但代码仍把它们纳入均值分母；代码也同时计算 $(i,j)$ 与 $(j,i)$，并未只取上三角。
+
+非零、正常尺度向量下，L2 归一化主要保留方向，剥离模长；它不是通道白化，也不是让每图各 patch 相互正交。
+
+#### 3.7.2 正交不变性：通道坐标系可以变化
+
+【推导】对任意通道维正交矩阵 $Q\in\mathbb R^{d\times d}$，满足 $QQ^\top=I$，有：
+
+$$(XQ)(XQ)^\top=XQQ^\top X^\top=XX^\top.$$
+
+所以 Gram 只约束 patch 的相对内积结构，不规定这些结构必须由哪个通道承载。整体旋转与反射都是允许的；一般非正交缩放、剪切则不保证保持 Gram。
+
+直接逐 patch 特征回归要求 student 贴近 teacher 的坐标向量，而 Gram 回归允许 student 在满足同一关系几何的情况下重新组织通道基。
+
+这种自由度解释了方法为何比复制旧向量更容易兼容新的全局语义，但它本身不是“绝不损伤全局任务”的定理；Figure 9 的 ImageNet 小幅变化说明仍存在优化折中。
+
+#### 3.7.3 Patch 置换不是无条件不变
+
+设 $\Pi\in\mathbb R^{P\times P}$ 为重排 patch 行的置换矩阵，则：
+
+$$(\Pi X)(\Pi X)^\top=\Pi C\Pi^\top.$$
+
+只重排 student、teacher 不动时，损失通常会改变；空间位置的配对依然重要。只有双方同步重排，或恰逢关系矩阵具有该置换对称性，才保持原损失。
+
+【反例推导】取三个单位 patch 向量 $X=[e_1;e_1;e_2]$，第 1、2 行相似度为 1。只交换 student 第 2、3 行，原来的 1 移到另一对位置；四个非对角元素改变，单图 mean-MSE 从 0 变成 $4/9$。
+
+这也解释了为什么高分辨率 Gram crop 必须与 student 来自同一个几何 crop，并且必须按原空间网格下采样；只要 shape 相同就随意打乱 patch，会监督错误的关系。
+
+#### 3.7.4 单图关系约束不保证跨图语义对应
+
+【推导】对于两张图 $a,b$，单图 Gram 分别允许 $X_aQ_a$ 与 $X_bQ_b$；各自 Gram 可以完全不变，但跨图点积变成 $X_aQ_aQ_b^\top X_b^\top$，不一定等于原来的 $X_aX_b^\top$。
+
+因此 Gram 不是跨图 correspondence loss，不会单凭目标函数就保证“两个不同物体实例的左眼”处于同一通道方向。
+
+共享 backbone、DINO 跨视图监督、iBOT 和数据分布共同限制这种自由度；NAVI/SPair 的收益是完整训练配方的经验结果，不是 Gram 不变性的逻辑推论。
+
+【推导】若暂把归一化后的 $X$ 视为独立变量，目标 $C_G$ 固定，梯度可写成下式；实际对原始特征还需链乘 L2 normalize 的 Jacobian。
+
+$$\frac{\partial\mathcal L}{\partial X}=\frac{4}{nP^2}(XX^\top-C_G)X.$$
+
+这说明每个 patch 的更新受同图其他所有 patch 的关系误差共同影响。它不同于只在若干 masked 位置上进行 prototype 分类的 iBOT，也不同于把所有 patch 拉向一个均值。
+
+#### 3.7.5 高分辨率 teacher 的收益与边界
+
+【论文】Figure 9(a–b)，p.14 支持“高分辨率特征经下采样后具有更好的局部一致性”；但这不是获得真实像素级分割标签。
+
+【代码】`dinov3/train/ssl_meta_arch.py:493–510` 先把 teacher patch 恢复成二维 feature map，再 bicubic 下采样；`GramLoss` 在此之后才做 L2 normalize。不能先算高分辨率 Gram，再把 $P_T\times P_T$ 矩阵当作普通图像 resize。
+
+【推导】特征平均/插值再求两两内积，与先求内积再随意缩放矩阵并不等价，尤其后面还存在非线性的向量归一化。
+
+发布设置是 `align_corners=False, antialias=False`；“平滑”来自高分辨率特征及插值过程，不能误写成开启了 antialias 滤波。
+
+高分辨率阶段仍需要昂贵的 teacher 编码，而且 student 自身的 Gram 随 $P^2$ 增长。下采样降低了关系矩阵尺寸，并没有消除 teacher 前向成本。
 
 ## 4. 数据集与实验设置
 
@@ -236,7 +302,7 @@ DINOv3 本体是纯视觉编码器，不原生理解文字。论文遵循 LiT/di
 
 ### 5.1 线性稠密探测
 
-只在冻结最后层 patch 上训练线性变换：
+只在冻结最后层 patch 上训练线性变换（附录 D.1–D.2，pp.58–59 还说明使用可训练 BatchNorm）。**下表每个数值均来自 Table 3，PDF p.19**；分割输入统一为 1024 个 patch，patch14 用 448×448，patch16 用 512×512，不应把此分辨率约束未经核验扩展到所有深度设置。
 
 | 模型 | ADE20K mIoU ↑ | Cityscapes mIoU ↑ | VOC mIoU ↑ | NYUv2 RMSE ↓ | KITTI RMSE ↓ |
 |---|---:|---:|---:|---:|---:|
@@ -244,9 +310,12 @@ DINOv3 本体是纯视觉编码器，不原生理解文字。论文遵循 LiT/di
 | AM-RADIOv2.5 | 53.0 | 78.4 | 85.4 | 0.340 | 2.918 |
 | PEspatial | 49.3 | 73.2 | 82.7 | 0.362 | 3.082 |
 | Web-DINO 7B | 42.7 | 68.3 | 76.1 | 0.466 | 3.158 |
+| SigLIP 2 ViT-g/16 | 42.7 | 64.8 | 72.7 | 0.494 | 3.273 |
+| PEcore ViT-G/14 | 38.9 | 61.1 | 69.2 | 0.590 | 4.119 |
+| Franca ViT-g/14 | 46.3 | 68.7 | 82.9 | 0.445 | 3.140 |
 | **DINOv3 ViT-7B** | **55.9** | **81.1** | **86.6** | **0.309** | **2.346** |
 
-DINOv3 在 ADE20K 上比 DINOv2 高 6.4 mIoU，也超过从 SAM 空间监督蒸馏而来的 AM-RADIO 2.9 mIoU；说明它的空间质量不是靠显式 mask annotation 获得。Web-DINO 同为 7B 却显著落后，进一步说明“扩大参数”不等于“获得稠密特征”，Gram anchoring 和训练设计才是差异来源。
+DINOv3 在 ADE20K 上比 DINOv2 高 6.4 mIoU，也超过从 SAM 空间监督蒸馏而来的 AM-RADIO 2.9 mIoU；说明其自监督骨干不依赖显式 mask annotation 也能获得强稠密表征，但下游分割 probe 仍使用标签。Web-DINO 同为 7B 却显著落后，说明“扩大参数”不足以保证稠密质量；此处数据与训练配方同时不同，不能仅凭跨模型表格拆出 Gram anchoring 的独立贡献，应结合 Figure 9 的受控消融判断。
 
 ### 5.2 对应、对象发现与视频一致性
 
@@ -261,9 +330,9 @@ DINOv3 在 ADE20K 上比 DINOv2 高 6.4 mIoU，也超过从 SAM 空间监督蒸�
 - **检测**：冻结 7B backbone，仅训练约 100M Plain-DETR，在 COCO 达 65.6 mAP；TTA 后 66.1，COCO-O 66.4，超过需要微调整个 backbone 的强系统。
 - **语义分割**：冻结 backbone + ViT-Adapter/Mask2Former，在 ADE20K 达 62.6 mIoU，TTA 后 63.0，与当时最强结果持平。
 - **相对单目深度**：替换 Depth Anything V2 的 DINOv2 且冻结 DINOv3，在 NYUv2/KITTI/ETH3D/ScanNet 上达到 4.3/7.3/5.4/4.4 ARel（论文表中按百分数展示），多数指标为最佳；DIODE 仍存在明显域难度。
-- **VGGT**：只把 VGGT 的 DINOv2-L 换成 DINOv3-L，Re10K/CO3Dv2 pose AUC@30 从 85.3/88.2 提升到 86.3/89.6；DTU overall 从 0.382 降至 0.368；ScanNet-1500 AUC@5/10 从 33.9/55.2 升至 35.2/56.1。
+- **VGGT**：以 DINOv3-L 替换 DINOv2-L 后，Re10K/CO3Dv2 pose AUC@30 从 85.3/88.2 提升到 86.3/89.6；DTU overall 从 0.382 降至 0.368；ScanNet-1500 AUC@5/10 从 33.9/55.2 升至 35.2/56.1（Table 13(a–c)，p.29）。**此实验微调 backbone，并同时调整分辨率、学习率及中间层输入，不能称为“冻结模型、只换一份权重”**；详见 5.9。
 
-这里最重要的结论是**可替换性**：无需为每个系统重新发明视觉前端，仅换 backbone 就能提升检测、深度和三维几何。
+这里最重要的结论是**系统迁移能力**：DINOv3 可接入既有检测、深度和三维几何框架并取得改善；但这些系统仍需各自的训练或适配，尤其 VGGT 同时改变多项条件，不能把全部增益归因于“仅换 backbone”这一单变量。
 
 ### 5.4 模型家族与文本对齐
 
@@ -281,6 +350,167 @@ DINOv3 在 ADE20K 上比 DINOv2 高 6.4 mIoU，也超过从 SAM 空间监督蒸�
 
 ---
 
+### 5.6 数据消融原表：覆盖率与检索相关性不能互相替代
+
+**来源：Table 1，PDF p.8；以下全部单元格取自原表，训练预算为 200K iterations，而非最终 1M 主训练。**
+
+| 数据方案 | IN1K k-NN ↑ | IN1K Linear ↑ | ObjectNet ↑ | iNaturalist 2021 ↑ | Paris Retrieval ↑ |
+|---|---:|---:|---:|---:|---:|
+| Raw | 80.1 | 84.8 | 70.3 | 70.1 | 63.3 |
+| Clustering | 79.4 | 85.4 | 72.3 | 81.3 | 85.2 |
+| Retrieval | 84.0 | 86.7 | 70.7 | 86.0 | 82.7 |
+| LVD-1689M (ours，原表命名的完整方案) | 84.6 | 87.2 | 72.8 | 87.0 | 85.9 |
+
+【论文】§3.1，pp.8–9 将聚类均衡子集也称为 LVD-1689M，而 Table 1 最后一行对应作者完整数据方案；阅读时不能据同名认定该行只用了聚类。
+
+【分析】Clustering 的 IN1K k-NN 从 Raw 的 80.1 降到 79.4，但 Paris 从 63.3 升至 85.2（同 Table 1）。这反驳了“用单个 ImageNet 指标给数据质量排序”的做法。
+
+Retrieval 相对 Clustering 的 iNaturalist 更好，却在 ObjectNet 与 Paris 更弱（同 Table 1）。精选 seed 的任务相关性与无标签概念覆盖并不是同一个目标。
+
+该表支持多来源采样的实用价值，但不能分离“数据规模”“混合比例”和“数据选择算法”的每一项独立因果贡献；更不能与后训练 Figure 9 的分数直接相减。
+
+### 5.7 全局表征原表：分类、鲁棒性、实例检索分开看
+
+#### 5.7.1 ImageNet 与分布外线性探测
+
+**来源：Table 7，PDF p.24；下表摘录无星号的同协议行，所有数值均由该表核验。** 骨干冻结，线性分类器在 ImageNet-1K 上训练，再迁移到各测试集；协议细节见附录 D.7，pp.62–63。
+
+| 模型 | Val ↑ | V2 ↑ | ReaL ↑ | R ↑ | S ↑ | A ↑ | C/mCE ↓ | ObjectNet ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| AM-RADIOv2.5 g/14 | 88.0 | 80.2 | 90.3 | 83.8 | 67.1 | 81.3 | 27.1 | 68.4 |
+| PEcore G/14 | 89.3 | 81.6 | 90.4 | 92.2 | 71.9 | 89.0 | 22.7 | 80.2 |
+| SigLIP 2 g/16 | 89.1 | 81.6 | 90.5 | 92.2 | 71.8 | 84.6 | 30.8 | 78.6 |
+| Web-DINO 7B/14 | 85.9 | 77.1 | 88.6 | 75.6 | 64.0 | 71.6 | 31.2 | 69.7 |
+| DINOv2 g/14 | 87.3 | 79.5 | 89.9 | 81.1 | 65.4 | 81.7 | 24.1 | 66.4 |
+| DINOv3 7B/16 | 88.4 | 81.1 | 90.4 | 91.1 | 71.3 | 86.9 | 19.6 | 79.0 |
+
+R/S/A 分别指 Rendition、Sketch、Adversarial；C 是 mean corruption error，**越低越好**，不能把 19.6 当作分类准确率偏低。
+
+比较按 1024 patch tokens 对齐，不是按相同像素输入；DINOv2 g/14 与 DINOv3 7B/16 的模型规模也不相等。此表验证整体系统的全局质量，不是严格的等参数算法消融。
+
+DINOv3 并非每列最佳：PEcore 的 Val、V2、R、S、A、ObjectNet 更高，DINOv3 在 C 更强。正确表述是“全局竞争力强，同时稠密能力突出”，而非“所有视觉任务全面第一”。
+
+Table 7 中带星号的监督模型来自不同评价 protocol，本节不把它们列入同表差值或胜率统计；同样不混入 dino.txt 的 zero-shot 分类。
+
+#### 5.7.2 细粒度分类与实例检索
+
+**来源：Table 8，PDF p.24；以下每格均为原表数值。** Fine-S 为 12 个小数据集的平均成绩；其轻量 logistic-regression 协议与大数据集线性训练不完全相同。
+
+| 模型 | Fine-S ↑ | Places ↑ | iNat18 ↑ | iNat21 ↑ |
+|---|---:|---:|---:|---:|
+| DINOv2 g/14 | 92.6 | 68.2 | 80.7 | 86.1 |
+| Web-DINO 7B/14 | 90.2 | 69.6 | 65.3 | 74.1 |
+| PEcore G/14 | 94.5 | 71.3 | 86.6 | 87.0 |
+| DINOv3 7B/16 | 93.0 | 70.0 | 85.6 | 89.8 |
+
+**来源：Table 9，PDF p.24；以下每格均为原表数值。** Oxford-H、Paris-H、AmsterTime 用 mAP，Met 用 GAP；不是四列相同定义的“accuracy”。
+
+| 模型 | Oxford-H mAP ↑ | Paris-H mAP ↑ | Met GAP ↑ | AmsterTime mAP ↑ |
+|---|---:|---:|---:|---:|
+| DINOv2 g/14 | 58.2 | 84.6 | 44.6 | 48.9 |
+| Web-DINO 7B/14 | 31.2 | 80.3 | 35.2 | 30.6 |
+| PEcore G/14 | 32.7 | 68.9 | 10.6 | 23.1 |
+| DINOv3 7B/16 | 60.7 | 87.1 | 55.4 | 56.5 |
+
+【论文】附录 D.8，p.63 使用 CLS cosine 检索；Met 另含在训练集估计 PCA whitening、在验证集选择超参数，不能说所有检索都完全“零拟合”。
+
+实例检索输入协议也不等同于 Table 7 的 1024-token 分类协议。类别判别更强不必然表示同一实例检索更强，正是保留两张原表而不合成总分的原因。
+
+### 5.8 稠密实验的协议防混淆
+
+5.1 已补全 Table 3 的八个模型。其结论是最后层 patch 在轻量监督下可解码出分割/深度，不是输出 token 已经等同于像素 mask。
+
+| 问题 | 本文采用的证据 | 不能混用的结果 |
+|---|---|---|
+| 最后一层 patch 可线性分割吗 | Table 3，p.19；冻结 backbone，线性层和 BatchNorm | Table 11，p.27 的 ViT-Adapter/Mask2Former、896 输入与 TTA |
+| patch 表征是否含深度信息 | Table 3，p.19；各深度数据集训练轻量 probe，RMSE | Table 12，p.28 的合成数据训练 DPT、真实数据零样本相对深度 ARel |
+| Gram 是否修复局部性 | Figure 9(b)，p.14；同一消融面板内比 teacher 与分辨率 | Table 3 最终模型与 Figure 9 中间阶段，不直接算提升 |
+| 表征是否跨视角可匹配 | Table 4，p.20；NAVI/SPair correspondence | Table 13，p.29 已训练的 VGGT 端到端系统 |
+| 是否无需视频预训练也可传播 mask | Table 5，p.22；按 small/medium/large 各自比较 J&F | 不与不同输入尺度、额外跟踪训练的系统合并排名 |
+
+【分析】Table 3 中 DINOv3 相对 DINOv2 的 ADE 提升为 6.4 mIoU；NYUv2 的 RMSE 降低为 0.063，KITTI 降低为 0.278（均由 Table 3，p.19 两行相减）。这些数值不是全量下游系统的增益。
+
+Figure 9 的 0.281 与 Table 3 的 0.309 不能被解释成“最终训练又退化了”；只有证明 checkpoint、输入、probe 和数据处理一致才可做这种推断，原表并非该实验设计。
+
+分割线性 probe 仍用标签，NAVI 评估用真实深度/相机计算对应误差，视频传播用第一帧标注 mask。“自监督预训练”不等于每个下游流程都没有标签。
+
+【原文歧义】视频 large 分辨率在 §6.1.5，p.21 正文写为 patch14/16 对应1260/1440，但 Table 5，p.22 图注印为1260/1140。本轮保留这一不一致，不擅自把图注改成运行事实；83.3与76.6仅按同表large列比较，不能据它推算精确输入尺寸或FLOPs。
+
+### 5.9 VGGT 替换实验原表与真正改变的训练条件
+
+#### 5.9.1 相机位姿：Table 13(a)，p.29
+
+以下全部值为原表 AUC@30，越高越好。
+
+| 方法 | Re10K | CO3Dv2 |
+|---|---:|---:|
+| DUSt3R | 67.7 | 76.7 |
+| MASt3R | 76.4 | 81.8 |
+| VGGSfM v2 | 78.9 | 83.4 |
+| CUT3R | 75.3 | 82.8 |
+| FLARE | 78.8 | 83.3 |
+| VGGT | 85.3 | 88.2 |
+| VGGT + DINOv3-L（原表 DINOv3） | 86.3 | 89.6 |
+
+#### 5.9.2 多视图几何：Table 13(b)，p.29
+
+下表全部值来自原表；三个指标均越低越好。Acc. 衡量预测到真实表面的距离，Comp. 衡量真实表面到预测的覆盖距离，Overall 是两者平均。
+
+| 方法 | DTU Acc. ↓ | Comp. ↓ | Overall ↓ | 已知 GT 相机 |
+|---|---:|---:|---:|---|
+| Gipuma* | 0.283 | 0.873 | 0.578 | 是 |
+| CIDER* | 0.417 | 0.437 | 0.427 | 是 |
+| MASt3R* | 0.403 | 0.344 | 0.374 | 是 |
+| GeoMVSNet* | 0.331 | 0.259 | 0.295 | 是 |
+| DUSt3R | 2.677 | 0.805 | 1.741 | 否 |
+| VGGT | 0.389 | 0.374 | 0.382 | 否 |
+| VGGT + DINOv3-L | 0.375 | 0.361 | 0.368 | 否 |
+
+带星号的方法拥有额外 GT 相机输入，保留作原表背景，不与无相机输入方法跨条件宣称“全面超越”。
+
+#### 5.9.3 双视图匹配：Table 13(c)，p.29
+
+以下全部值来自原表 ScanNet-1500，两列均越高越好。
+
+| 方法 | AUC@5 | AUC@10 |
+|---|---:|---:|
+| SuperGlue | 16.2 | 33.8 |
+| LoFTR | 22.1 | 40.8 |
+| DKM | 29.4 | 50.7 |
+| CasMTR | 27.1 | 47.0 |
+| Roma | 31.8 | 53.4 |
+| VGGT | 33.9 | 55.2 |
+| VGGT + DINOv3-L | 35.2 | 56.1 |
+
+#### 5.9.4 为什么这不是“只换 backbone、其余完全不变”
+
+【论文】§6.3.4，p.28 明确沿用 VGGT 的训练流程，**包括微调 image backbone**。这与本文多数冻结视觉塔实验不同。
+
+【论文】附录 D.12，p.66 列出的额外改动包括：输入 518→592，学习率 0.0002→0.0001，并把最后一层输入改成四个中间层的拼接。该节未给四层具体索引，不能借用深度实验的 `[10,20,30,40]` 给 24 层 ViT-L。
+
+【推导】$518/14=592/16=37$，两者均产生 $37^2=1369$ 个 patch；分辨率改变是为了对齐 token 数，不是把计算预算简单提升一档。
+
+四层 ViT-L patch 沿通道拼接时，在投影前可得到每 patch $4\times1024=4096$ 维特征（由论文描述及 ViT-L 宽度推断）；本轮未读取独立 VGGT 实现，不能据此断言其后续投影层的实际参数或相机 token 布局。
+
+附录还报告更接近原 VGGT 的未调优设置已在所有测试项改善，但没有在该段披露完整数字。本节不把 Table 13 的调优结果冒充那组未调优成绩。
+
+### 5.10 原有数字的索引与因果强度
+
+为便于核查，原 5.2–5.4 的数值来源集中补齐如下；表号均指同一份已验哈希的 PDF。
+
+| 已有结果 | 原始出处 | 阅读边界 |
+|---|---|---|
+| NAVI 64.4/60.1、SPair 58.7 及相对差值 | Table 4，p.20 | NAVI 是几何对应；SPair 是不同实例的语义关键点对应 |
+| TokenCut CorLoc 66.1/69.5/55.1 与 55.6/60.4/45.4 | Figure 14，p.21 | 无监督对象发现，不等于 COCO 多类别检测 AP |
+| DAVIS large 83.3 及相对 DINOv2 的 6.7 | Table 5，p.22 | 必须比较同一 large 列，不能与 Table 14 的 960px 成绩混算 |
+| COCO 65.6/66.1、COCO-O 66.4 | Table 10，p.26 | 区分单尺度与 TTA，并保留冻结/微调列 |
+| ADE20K 62.6/63.0 | Table 11，p.27 | 训练 adapter/decoder，单尺度/TTA 分开 |
+| 相对深度 ARel 4.3/7.3/5.4/4.4 | Table 12，p.28 | 原表百分数口径，零样本 scale-invariant 评估 |
+| ViT-L 两代 ADE/NYU/DAVIS/NAVI/SPair | Table 14，p.30 | 同规模家族对照，不是 7B 教师的全部收益 |
+| dino.txt 零样本分割 24.7/36.9 等 | Table 16，p.33 | 已训练文本对齐模块，不能算纯 DINOv3 原生语言能力 |
+
+【分析】数据消融、Gram 消融与完整下游表的控制变量不同。最强的结论是“整套配方能产生可迁移的全局和稠密表征”；若要给每个模块分配独立贡献，还需要额外等数据、等规模、等训练预算实验。
+
 ## 6. 与相关工作的关系
 
 ### 6.1 相对 DINOv2
@@ -296,6 +526,20 @@ CLIP 系模型通过图文监督获得开放词汇和全局语义，但 patch �
 AM-RADIO、PEspatial 通过蒸馏 SAM/SAM 2 获得空间先验；DINOv3 不借助 mask annotation 仍在线性分割和深度上超过它们，说明局部一致性可以从无标签图像内部关系中学习，而不一定依赖分割监督。
 
 ---
+
+### 6.4 三代连续阅读：不要把后续组件倒写进第一代
+
+建议按 [[DINO - 自监督视觉Transformer的涌现性质]] → [[DINOv2 - 无监督鲁棒视觉特征]] → [[DINOv3 - 大规模自监督视觉基础模型]] 阅读。本轮只增补本篇链接，不修改前两代文件。
+
+| 主线 | DINO | DINOv2 | DINOv3 |
+|---|---|---|---|
+| 关键问题 | 无标签自蒸馏为何产生有用 ViT 表征 | 如何得到鲁棒、通用的视觉特征 | 长训练和大模型下如何保住稠密局部性 |
+| 全局自蒸馏 | 起点：多视图教师/学生 | 保留并工程化扩展 | 保留，仍是语义学习支柱 |
+| patch 学习 | 不能把后来的 iBOT/Gram 倒写为初代目标 | iBOT 与全局目标共同训练 | iBOT 仍在，但不足以独自避免长程退化 |
+| 位置与额外 token | 以对应代实现为准 | learned absolute position；register 需区分版本 | 动态 axial RoPE；发布 ViT 固定 4 storage tokens |
+| 新增的显式约束 | 自蒸馏预测分布 | 全局与局部表征联合目标 | 早期 teacher 的单图 patch Gram |
+
+此表用于组织阅读，不跨论文协议拼接一个三代 ImageNet 排名。涉及具体实现时仍应回到各代独立锁定的代码版本。
 
 ## 7. 与 VLM 的关系
 
@@ -404,10 +648,7 @@ Gram anchoring 的价值不在“又加一个 loss”，而在于它准确选择
 
 记输入 tensor 为 $x\in\mathbb{R}^{B\times3\times H\times W}$，patch size $p=16$。发布代码把 patch embed 的整除 assert 注释掉，所以严格 shape 是
 
-$$
-h=\left\lfloor H/16\right\rfloor,\qquad
-w=\left\lfloor W/16\right\rfloor,\qquad P=hw,\qquad R=4.
-$$
+$$h=\left\lfloor H/16\right\rfloor,\qquad w=\left\lfloor W/16\right\rfloor,\qquad P=hw,\qquad R=4.$$
 
 若 $H,W$ 不是 16 的倍数，最右/最下不足 16 像素的边缘不会形成 token；工程上仍建议 pad/crop 到整除尺寸，避免无声丢边。
 
@@ -420,7 +661,7 @@ $$
 7. **末端 norm**：通常整序列统一 norm；训练 config 的 `untie_global_and_local_cls_norm=true` 时，local crop 的 CLS/register 走 `local_cls_norm`，patch 仍走主 `norm`。该 local 专用 norm 明确“eval 不使用”。
 8. **输出字段**：`forward_features` 返回字典；普通 `forward(is_training=False)` 仍只返回 $[B,D]$ CLS。
 
-#### inference 全链路张量总表
+#### 10.3.1 inference 全链路张量总表
 
 | 阶段 / 字段 | 动态 shape | ViT-B/16 @224 | ViT-L/16 @224 | ViT-7B/16 @256 | ViT-7B/16 @512 |
 |---|---|---:|---:|---:|---:|
@@ -476,16 +717,11 @@ Gram 修复 config 不是主预训练默认分支：`dinov3_vit7b16_pretrain.yam
 
 **特征分支。** Student 得 $S\in\mathbb{R}^{2b\times256\times4096}$；Gram teacher 先得 $G_{hi}\in\mathbb{R}^{2b\times1024\times4096}$。代码把后者转成 $[2b,4096,32,32]$，bicubic 下采样至 $[2b,4096,16,16]$，再展平回
 
-$$
-G\in\mathbb{R}^{2b\times256\times4096},
-$$
+$$G\in\mathbb{R}^{2b\times256\times4096}.$$
 
 与 student shape 完全相同。二者沿 $D$ 做 L2 normalize 后逐图计算：
 
-$$
-C_S=SS^\top,\quad C_G=GG^\top
-\in\mathbb{R}^{2b\times256\times256},
-$$
+$$C_S=SS^\top,\quad C_G=GG^\top\in\mathbb{R}^{2b\times256\times256}.$$
 
 最后 `MSELoss(C_S,C_G)`。config 为 `tokens_used=all,img_level=true,remove_neg=false`：masked 与 unmasked patch 全部进入逐图 Gram，正负 cosine 都保留；不是跨 batch 的 $(2bP)^2$ Gram，也不是只对 mask 位置。
 
@@ -509,10 +745,10 @@ $$
 4. **代码的 RoPE jitter 是 log-uniform rescale**：主 config `pos_embed_rope_rescale_coords=2`；实现训练时采样单个标量 $s\sim\exp U[-\log2,\log2]$，把两轴一起缩放到约 $[1/2,2]$。它不是任意独立 x/y box warping。
 5. **不整除输入不会 assert**：DINOv3 patch embed 采用 floor 卷积输出，余边被丢弃；DINOv2 锁定代码则显式 assert。推荐输入仍应整除 16。
 6. **训练 norm 有特有分支**：ViT-7B 的 local CLS/register 可走 `local_cls_norm`，patch 走主 norm；eval 不使用 local norm。这是 DINOv2 笔记中不存在的训练稳定化接口。
-7. **mask K bias**：7B config `qkv_bias=false, mask_k_bias=true`，线性层以 bias mask 只屏蔽 K 的 bias 段；不能简单概括为普通无 bias QKV。
+7. **mask K bias（2026-11-13 纠错）**：7B config 的 `qkv_bias=false` 使 QKV 线性层根本没有 bias；虽然 `mask_k_bias=true` 选择 `LinearKMaskedBias` 类，但 `self.bias is None` 分支直接传 `None`，不会生成 Q/V bias 或 `bias_mask`。只有 `qkv_bias=true`（例如发布 ViT-B/L）时，才实际用 mask 将 K bias 段置零。出处：`dinov3/layers/attention.py:30–61`、`dinov3/layers/fp8_linear.py:91–96`。
 8. **Gram 是后期额外模型分支**：main pretrain 没有 Gram teacher；修复和高分辨率适配才有。inference checkpoint 只保留 backbone，不执行 Gram matrix，也不需要 512/1152 teacher crop。
 9. **代码 loss 是 mean-MSE**：与写成 Frobenius 平方和只差归一化时，在动态 $P$ 下该归一化会改变分辨率间权重，复现必须按代码。
-10. **发布 YAML 与论文汇总超参数存在口径差**：例如主 YAML 的 LR peak/end 是 $5\times10^{-5}$ 并经过 scaling rule；实验记录要注明引用 paper table 还是 released config。
+10. **缩放口径与真正实现差异分开**：主 YAML 的 $5\times10^{-5}$ 经 `4*sqrt(4096/1024)` 得 $4\times10^{-4}$，与论文一致；真正差异包括主阶段 EMA 0.994/论文0.999、iBOT head hidden 4096/论文8192，以及 KoLeo 的 crop/分布式分支。详见 10.9，不能把所有差别泛称为“配置不同”。
 
 ### 10.7 计算与复现建议
 
@@ -527,6 +763,266 @@ $$
 - **本轮源码复核**：已将官方仓库 detached checkout 到 `6876159a11b4df116f30f667f8c9888617df0751`，用 `git show`、三阶段 YAML、`ssl_meta_arch.py`、`gram_loss.py`、RoPE/attention 与 Hub 构造代码交叉核验；没有把 fork 或当前浮动 `main` 当作一手实现。
 
 ---
+
+### 10.8 逐模块四段精读：把配置落到实际调用
+
+本节源码路径均相对官方仓库根目录，行号固定于 `6876159a11b4df116f30f667f8c9888617df0751`，不是浮动 `main`。下面的 shape 为静态推导，并非本机执行模型后打印的日志。
+
+为避免混淆，训练例子中的 $B$ 表示每卡原始图像数，global 输入批量为 $2B$、local 为 $8B$；单图推理例子中的 $B$ 就是输入 tensor 第一维。
+
+#### 10.8.1 增强与 collate：视图顺序就是监督配对关系
+
+**输入输出与内部张量流。** `dinov3/data/augmentations.py:166–225` 把一张原图拆为两份 global 和八份 local；`dinov3/data/collate.py:21–31` 按 crop-major 顺序堆叠。$B=2$ 时 global 顺序为 `[view0/img0,view0/img1,view1/img0,view1/img1]`，不是每张图的两个视图紧邻。
+
+| 训练输入 | B=1 | B=2 | 后续用途 |
+|---|---|---|---|
+| global crops | `[2,3,256,256]` | `[4,3,256,256]` | student 与 EMA teacher |
+| local crops | `[8,3,112,112]` | `[16,3,112,112]` | 仅 student |
+| Gram crops（修复） | `[2,3,512,512]` | `[4,3,512,512]` | 独立 Gram teacher |
+| global masks | `[2,256]` | `[4,256]` | 替换 student patch embedding |
+| mask 索引与权重 | `[M]`、`[M]` | `[M]`、`[M]` | 选取 teacher/student 同位置 logits |
+
+**为什么这么设计。** 同图不同视图形成 DINO 的正对；同一 global crop 内 masked student 与可见 teacher 形成 iBOT 配对。Gram 则要求同几何、不同分辨率，不能拿另一随机 crop 的矩阵来对齐。
+
+**关键超参。** global scale `[0.32,1.0]`，local scale `[0.05,0.32]`，8 local；三个 7B YAML 都显式关闭 horizontal flips。Gram clean crop 从 `im1_base/im2_base` 派生，不叠加 student 的颜色与模糊变换（`dinov3/data/augmentations.py:193–201`）。
+
+**代码与论文的差异。** 论文附录 C，p.58 用“随机比例在0.1–0.5”概括遮挡；当前 `dinov3/data/collate.py:42–56` 用 `linspace` 的分段上界指定 mask 数，再打乱样本分配。$B=1$ 时一个 global 被 mask、请求 `int(256*0.5)=128`；$B=2$ 时两个 global 被 mask、请求 76 和128，不能硬写 $M=2BP\times0.5\times0.3$。实际 $M$ 以 mask generator 产生的非零位置为准。
+
+#### 10.8.2 PatchEmbed 与 token 拼接：序列长由实际卷积决定
+
+**输入输出与内部张量流。** `dinov3/layers/patch_embed.py:61–76` 用核与步长均为16的卷积。ViT-B 推理 `[1,3,224,224] → [1,768,14,14] → [1,14,14,768] → [1,196,768]`；$B=2$ 时各第一维变为2。`dinov3/models/vision_transformer.py:190–220` 在加 CLS/storage 前用 mask token 替换 patch。
+
+**为什么这么设计。** 4 storage tokens 给非局部信息独立存储位置；patch 保留对应图像网格的接口。register 不等于可学习的语义类别，不应给四个 token 固定命名为“人/车/背景/物体”。
+
+**关键超参。** B/L/7B 都为 patch16、4 storage；总序列 $N=P+5$，B@224 为201，7B@256 为261。ViT-B patch projection 参数为 $768\times3\times16^2+768=590592$（由卷积权重和 bias 推导）。
+
+**代码与论文的差异。** backbone 内部不做图像归一化，且整除断言在 `dinov3/layers/patch_embed.py:66–68` 被注释。230×230 输入仍只产生14×14网格；这不是自动补边，也不是可恢复原边缘的自适应 tokenization。
+
+#### 10.8.3 Axial RoPE：位置进入相似度，而不是直接修改 V
+
+**输入输出与内部张量流。** `dinov3/layers/rope_position_encoding.py:57–106` 用实际 patch 网格 `(h,w)` 生成坐标；B/16 的单头维64，周期向量长16，最终 `sin/cos:[P,64]`；7B 的单头维128，周期向量长32，输出 `[P,128]`。它们没有 batch 维，可广播到同组输入。
+
+**为什么这么设计。** 每轴按 patch 中心坐标归一化；以 `separate` 模式处理矩形图时，两轴分别用自己的长度作分母，避免固定大小的可学习位置表插值。相对位置通过旋转后的 Q/K 点积影响注意力权重。
+
+**关键超参。** `base=100, normalize_coords='separate', dtype=fp32, rescale_coords=2`；训练时缩放因子为 log-uniform `[1/2,2]`，不是线性 uniform。`shift_coords` 与独立两轴 `jitter_coords` 在主 YAML 中都为 null。
+
+**代码与论文的差异。** `dinov3/models/vision_transformer.py:229–234` 在每层、每个 crop group 调用 RoPE；训练随机 rescale 因而可随调用变化，不应假设整次前向只抽一次固定 jitter。`dinov3/layers/attention.py:66–85,111–116` 只旋转 Q/K 的后 $P$ 个位置，CLS+4 storage 保留，**V 完全不做 RoPE**。
+
+#### 10.8.4 QKV、K-bias mask 与 attention：必须追到 bias 是否存在
+
+**输入输出与内部张量流。** `dinov3/layers/attention.py:106–118` 先投影 `[B,N,D] → [B,N,3D]`，reshape 为 `[B,N,3,A,D/A]`，再拆出 Q/K/V `[B,A,N,D/A]`。ViT-B@224 的三份张量分别是 `[1,12,201,64]` 或 `[2,12,201,64]`；SDPA 返回同形多头结果，合并后回到 `[B,201,768]`。
+
+**为什么这么设计。** Q/K 编码查询与匹配，V 承载被加权汇聚的内容；RoPE 改变位置相关匹配，不要求直接旋转内容向量。`mask_k_bias` 是线性层 bias 屏蔽，**不是 attention mask，也不是 iBOT mask token**。
+
+**关键超参。** 7B 用32头、单头128；B用12头、单头64。实际缩放由 `scaled_dot_product_attention` 默认按单头维进行；该路径没有给 SDPA 传非零 dropout 或外部 `attn_bias`（`dinov3/layers/attention.py:107,116`）。
+
+| qkv_bias | mask_k_bias | 实际线性类 | bias 行为 |
+|---|---|---|---|
+| false | false | `nn.Linear` | Q/K/V 均无 bias |
+| false | true | `LinearKMaskedBias` | Q/K/V 仍均无 bias，不注册 bias_mask；7B 实际分支 |
+| true | false | `nn.Linear` | Q/K/V 三段 bias 均存在 |
+| true | true | `LinearKMaskedBias` | Q/V bias 生效，K 段被乘零；发布 B/L 实际分支 |
+
+**代码与论文的差异。** `dinov3/layers/attention.py:35–40` 只有 `bias is not None` 才注册并使用 mask；`dinov3/models/vision_transformer.py:40–48` 初始化为 `[1…1,0…0,1…1]`。旧文“7B 不是普通无 bias QKV”的说法错误，本轮已原位纠正。FP8 替代类也保留 `bias is None` 分支（`dinov3/layers/fp8_linear.py:91–96`）。
+
+#### 10.8.5 Transformer block、SwiGLU 与 FP8：ratio 不是最终隐藏宽度
+
+**输入输出与内部张量流。** `dinov3/layers/block.py:43–66,126–198` 依次执行 pre-norm attention 残差和 pre-norm FFN 残差，序列 shape 不变。7B 的 FFN 请求宽度为 $4096\times3=12288$，`dinov3/layers/ffn_layers.py:67–71` 再乘 $2/3$ 并按64对齐，真正两条门分支各8192维，最后回4096。
+
+**为什么这么设计。** SwiGLU 的门与内容分支相乘，需要三组线性权重；用 $2/3$ 修正隐藏维让参数/计算账与普通双线性 FFN 更可比较。按64对齐满足发布 FP8 路径的矩阵维度要求。
+
+**关键超参。** 7B 为40层、SwiGLU8192、LayerScale 初值 `1e-5`、训练 drop-path 0.4；发布 Hub 推理模型 drop-path 为0。B/L 是 GELU MLP，隐藏维分别3072/4096，不应都按7B的 SwiGLU 计算。
+
+**代码与论文的差异。** `dinov3/layers/block.py:132–176` 的 stochastic depth 会对子批样本只计算残差、再按 `batch/subset_size` 放大并散回；不是一律算完再逐 token 置零。FP8 只转换匹配 `blocks` 的 Linear，激活及输出还涉及 bf16/fp32，不能称为整个网络或 Gram 都在 FP8。
+
+#### 10.8.6 输出 norm 与字段切片：is_training 参数不是 train/eval 开关
+
+**输入输出与内部张量流。** `dinov3/models/vision_transformer.py:237–259` 对 `[B,N,D]` 取 `x[:,:5]` 与 `x[:,5:]`；再从前者切 CLS `[:,0]` 与 storage `[:,1:]`。B@224 的输出为 CLS `[B,768]`、storage `[B,4,768]`、patch `[B,196,768]`，而 `x_prenorm` 保留 `[B,201,768]`。
+
+**为什么这么设计。** 局部 crop 的 CLS 统计分布与 global 不同，单独 norm 能减轻二者的统计冲突；patch 仍共享主 norm，维持统一稠密接口。返回字段区分 token 语义，防止把 register 当作空间 patch reshape。
+
+**关键超参。** 三个7B YAML 为 `untie_cls_and_patch_norms=false`、`untie_global_and_local_cls_norm=true`、`layernormbf16`，后者实际是 `nn.LayerNorm(eps=1e-5)` 的映射。只有 `self.training and idx==1` 的 list 第二项才走 `local_cls_norm`；global CLS/storage 以及所有 patch 走 `self.norm`。
+
+**代码与论文的差异。** `forward(is_training=True)` 仅选择返回字典，**不会调用 `.train()`**；`SSLMetaArch.train()` 显式把教师设为 eval，因此教师即使以 `is_training=True` 取字典，也没有 student 的随机 RoPE/drop-path。`x_storage_tokens` 虽名字不带 norm，仍已被归一化；“norm 后”也不代表已是单位 L2 向量。
+
+#### 10.8.7 DINO head 与 Sinkhorn：prototype 不是人工类别
+
+**输入输出与内部张量流。** `dinov3/train/ssl_meta_arch.py:431–474,553–580` 把 global/local CLS 拼接一次过 head。训练 $B=1$ 时 student DINO logits 为 `[2,1,262144]` 与 `[8,1,262144]`，teacher 为 `[2,1,262144]`；$B=2$ 时第二维变2。head 路径是 `4096→8192→8192→512→262144`，512维瓶颈做 L2 normalize。
+
+**为什么这么设计。** 大 prototype 空间提供可学习的视觉划分，而不是262144个人工语义类别。teacher 的 Sinkhorn assignment 平衡批内原型使用，student 则对目标分布做交叉熵；这与对 raw feature 做 MSE 不同。
+
+**关键超参。** `dinov3/loss/dino_clstoken_loss.py:16–25,42–70` 的 student temperature=0.1、Sinkhorn 默认3轮，teacher temperature 在主 YAML 中从0.04 warmup到0.07。2 global 去掉同视图对角项有2对；8 local 对2 global 有16对。
+
+**代码与论文的差异。** `DINOHead` 的末层是普通 `Linear(...,bias=False)`（`dinov3/layers/dino_head.py:32`），当前调用没有根据旧 DINO 的惯例强加 weight normalization。`head_norm_last_layer` 等配置字段不能仅凭名称就认定实际调用了对应模块，真实构造参数见 `dinov3/train/ssl_meta_arch.py:72–82`。
+
+#### 10.8.8 iBOT：预测被遮挡位置的教师语义，而不是补 RGB
+
+**输入输出与内部张量流。** `dinov3/train/ssl_meta_arch.py:449–451,553–555` 用同一 `mask_indices_list` 从 `[2B,P,D]` 中选择 $M$ 个位置，双方 head 输出 `[M,98304]`。teacher 看完整 crop；student 的这些位置用 mask embedding 替换后借上下文预测。对应位置不是跨图最近邻匹配。
+
+**为什么这么设计。** masked latent prediction 把局部上下文变成监督信号，但它要求的是 teacher prototype 分布，既不重建像素，也不显式规定所有 patch 两两相似度；所以 iBOT 很强仍可能出现 Gram 诊断的结构退化。
+
+**关键超参。** 发布 iBOT head 是 `4096→4096→4096→384→98304`，student temperature=0.1。`dinov3/loss/ibot_patch_loss.py:96–117` 用每个 crop 被 mask 数的倒数作位置权重，再除以所有 global crop 数 $2B$，不是对 $M$ 个位置简单等权平均。
+
+**代码与论文的差异。** Table 2，p.9 的 iBOT MLP hidden 写8192，发布主/修复/高分辨率 YAML 均写4096；保留两种来源，不假装一致。蒸馏时 `get_student_output` 的 mask 参数变为 None，但仍按索引选位置计算 iBOT，不能把“使用 iBOT”自动等同于所有阶段都遮挡输入。
+
+#### 10.8.9 KoLeo / DKoLeo：最近邻熵正则与采样组
+
+**输入输出与内部张量流。** `dinov3/loss/koleo_loss.py:21–43` 将 student pre-head CLS `[B,D]` L2 归一化，形成 `[B,B]` 相似度矩阵、排除自己、选最相似的邻居，对欧氏距离取负对数均值；分布式版在 all-gather 后选择所属采样组（同文件 `46–113`）。
+
+$$\mathcal L_{KoLeo}=-\frac{1}{B}\sum_i\log(\lVert \hat z_i-\hat z_{j^*(i)}\rVert_2+\epsilon),\qquad j^*(i)=\arg\max_{j\ne i}\hat z_i^\top\hat z_j.$$
+
+**为什么这么设计。** 最小化负对数距离会惩罚过近的最近邻，鼓励表示空间展开；它不是带类别标签的对比学习，也不保证均匀分布的精确解。DKoLeo 的 D 指 distributed，不能误解为 Gram 的 dense 正则。
+
+**关键超参。** 主/修复 YAML 的 `koleo_loss_distributed=false`、每卡原图16张，直接在每个 global view 的16个 CLS 上算；高分辨率阶段每卡8张、`distributed=true, loss_group_size=16, topk=1`，使邻居集合仍为16个样本。16表示样本数，不是16个GPU。
+
+**代码与论文的差异。** 论文附录 C，p.58 写只对第一份 global crop 的16个 CLS 算 DKoLeo；代码 `dinov3/train/ssl_meta_arch.py:635–638` 实际对两份 global 各算一次，先均值再乘 `koleo_scale=2`。$B=1$ 只适合讲 backbone shape，不足以正常估计此最近邻目标；$B=2$ 可定义邻居但不代表复现16样本统计。
+
+#### 10.8.10 三种 teacher 与 Gram：角色不能混成同一个 EMA
+
+**输入输出与内部张量流。** 常规训练 `self.model_ema is self.teacher`，输出 DINO/iBOT 分布；Gram teacher 单独输出 backbone patch。蒸馏 `_setup_distillation()` 替换 `self.teacher` 为固定大模型，但原 `self.model_ema` 仍是小 student 的 EMA（`dinov3/train/ssl_meta_arch.py:128–138,263–298`）。
+
+| 角色 | 是否反向更新 | 参数来源 | 消费的目标 |
+|---|---|---|---|
+| 主 DINO/iBOT EMA teacher | 否 | student 的持续 EMA | global CLS、同位置 patch prototype |
+| Gram teacher | 否 | 早期 checkpoint，之后有限次硬复制主 teacher | 单图 patch Gram |
+| 固定蒸馏 teacher | 否 | 完成训练的大模型 checkpoint | 小模型 DINO/iBOT 分布匹配 |
+
+**为什么这么设计。** EMA 提供随学习演进的语义目标，Gram teacher 提供更稳定的局部结构参照，固定蒸馏 teacher 提供完成训练后的能力压缩目标。不同教师解决不同时间尺度的问题，不能都设成 student 的相同 EMA。
+
+**关键超参。** 修复阶段 $B=1$ 的 teacher patch 为 `[2,1024,4096]`，B=2为 `[4,1024,4096]`；下采样到 `[2,256,4096]` / `[4,256,4096]` 后计算 `[2,256,256]` / `[4,256,256]` Gram。all-token、image-level、保留负相似度；配置覆盖了 `GramLoss` 类默认 `remove_neg=True`。
+
+**代码与论文的差异。** 主预训练 `gram.use_loss=false` 确实不执行 Gram forward/loss，但 `dinov3/train/ssl_meta_arch.py:55–59` 仍先构造临时 `gram_backbone`；不应把“不启用分支”写成“构造函数从不创建对象”。高分辨率修复路径还 assert 方形 patch 网格，不能把 backbone 支持矩形等同于该训练辅助函数通用支持矩形。
+
+### 10.9 三阶段 YAML、base 与真实调度
+
+#### 10.9.1 配置合并与能否直接运行
+
+`dinov3/configs/config.py:71–90` 的优先级是 `ssl_default_config.yaml → 阶段 YAML → CLI overrides`；默认值只是后备，不能用 base 的 `n_storage_tokens=0`、crop224/96 覆盖已发布7B配方。
+
+`README.md:659–699` 给出三个阶段命令。主训练 `dataset_path=null`，修复 `gram.ckpt=ignore` 只是占位；README 要求传真实数据和 Gram teacher checkpoint。高分辨率还要同时传 `gram.ckpt` 与 `student.resume_from_teacher_chkpt`。
+
+修复 schedule 以累计训练 step 为索引。只加载 student 权重却把 iteration 重置为0，会重新经历1M-step 的 Gram零权重区间，不等于“从1M开始修复”；resume 控制见 `dinov3/train/train.py:402–417`。
+
+以下是发布 YAML 的静态核验，不声称已重建原论文运行时完整配置或数据采样器状态。
+
+| 项目 | 主预训练 | Gram 修复 | 高分辨率适配 |
+|---|---|---|---|
+| 来源 YAML | `dinov3_vit7b16_pretrain.yaml` | `dinov3_vit7b16_gram_anchor.yaml` | `dinov3_vit7b16_high_res_adapt.yaml` |
+| 每卡原图 batch | 16 | 16 | 8 |
+| `OFFICIAL_EPOCH_LENGTH` | 1000 | 1000 | 1000 |
+| `optim.epochs` / 配置总步数 | 1000 / 1,000,000 | 1200 / 1,200,000 | 30 / 30,000 |
+| Gram 开关 | false | true | true |
+| Gram 权重 schedule | 无 | 0保持至累计1M，再1000步余弦升到2 | 恒定1.5 |
+| local DINO 权重 | 1 | 1保持至累计1M，再1000步余弦降到0.5 | 恒定0.5 |
+| momentum schedule | 0.994 | 0.999 | 0.999 |
+| 重复刷新 Gram teacher | 不执行 | 10K间隔、最多3次 | `rep_update=false` |
+| LR 缩放前 peak/end | `5e-5 / 5e-5` | `3e-5 / 3e-5` | `0 / 1.25e-5` |
+
+论文 §5.1，p.15 说高分辨率适配10K步；该 YAML 容量为30K步，其中 LR 的余弦段为10K。不能把二者不加区分地写成同一训练长度。
+
+#### 10.9.2 学习率缩放：额外的4不能丢
+
+`dinov3/train/train.py:155–187` 的 v2 schedule 采用下式，仅对 peak/end 缩放；start 没乘，当前三个 YAML 的 start 都为0。
+
+$$\eta_{peak/end}^{actual}=\eta_{peak/end}^{yaml}\times4\sqrt{\frac{b_{gpu}\times W}{1024}}.$$
+
+$W$ 为 world size；由256卡与主配置每卡16张可得全局4096，倍率为8。因此 $5e-5\times8=4e-4$，与论文附录 C，p.58 **完全一致**。
+
+同样按256卡推导，修复基准LR为 $3e-5\times8=2.4e-4$；高分辨率每卡8张，全局2048，终点LR为 $1.25e-5\times4\sqrt2\approx7.0711e-5$。这是条件推导值，不是读取训练日志所得。
+
+高分辨率 YAML 的 peak=0、end为正，`dinov3/train/cosine_lr_scheduler.py:76–85` 实际形成从0上升到终点的余弦段，而非普通的“峰值衰减到0”；剩余配置步数保持终点。
+
+`dinov3/configs/config.py:40–44` 在存在 `schedules` 时直接返回，防止旧配置缩放器与 `build_schedulers_v2` 重复乘倍率。日志中的 YAML 值与 optimizer 实际 LR 必须分开记录。
+
+#### 10.9.3 层级倍率与 DINO/KoLeo 的真实加权
+
+`dinov3/train/param_groups.py:12–53,125–170` 还给不同层乘 layer-wise 倍率。40层7B的 block0 为 $0.98^{40}$，block39 为0.98，patch embed 为 $0.2\times0.98^{41}$；最终 norm/head 通常倍率为1（按对应参数名规则）。
+
+因此前文的实际LR只是基准值，不表示所有参数组都用相同LR。`dinov3/train/train.py:227–235` 再区分 last-layer冻结日程与普通参数组。
+
+`dinov3/train/ssl_meta_arch.py:601–638` 在2个global、8个local且忽略同视图对时，先对每类配对求均值，再分别乘 $2/18$ 与 $16/18$。
+
+$$\mathcal L_{total}=\frac{1}{9}\mathcal L_{D,g}+\frac{8}{9}\alpha(t)\mathcal L_{D,l}+0.2\,\overline{\mathcal L}_{KoLeo}+\mathcal L_{iBOT}+\lambda(t)\mathcal L_{Gram}.$$
+
+该式针对这组 crop 数和发布权重；其中 KoLeo 横线指两份global分别计算后的平均。它不是所有配置下通用的论文式(3)。
+
+修复降低的是 **local DINO** 的 $\alpha(t)$，global DINO 系数不变；不能说“整个 DINO loss 从1降到0.5”。Gram schedule 存在时直接覆盖静态 `gram.loss_weight=1.0`，不是再与它相乘。
+
+#### 10.9.4 刷新 teacher 与刷新 loss 权重不是同一事件
+
+`dinov3/train/ssl_meta_arch.py:191–200` 的修复权重在累计 `1,000,000` 附近开始一段1000步过渡；线性 warmup 部分 start=peak=0，意味着此前恒为0，而不是从训练起点缓慢升高。
+
+`dinov3/train/train.py:531–544` 先执行 optimizer step，再更新主 EMA，最后检查 `(it+1)` 是否达到 Gram 刷新点。
+
+因此在没有跳过步骤的正常连续训练下，完成 `1,010,000 / 1,020,000 / 1,030,000` 步时各刷新一次；对应零基 iteration 为 `1,009,999 / 1,019,999 / 1,029,999`。
+
+`dinov3/train/ssl_meta_arch.py:728–745` 的 `update_gram(m=0)` 把 `self.teacher` 的对应 backbone 参数硬复制到 Gram teacher。常规训练 teacher 就是 model_ema；不要把这段描述推广到所有蒸馏分支。
+
+这三个刷新点不是 Gram 权重开始变成2的点。高分辨率阶段 `rep_update=false`，尽管 YAML 仍保留频率字段，它们不触发重复刷新。
+
+### 10.10 具体 shape 与计算账：静态估算不冒充实测
+
+#### 10.10.1 单图与双图推理总表
+
+下表由 `dinov3/models/vision_transformer.py:344–416` 和 Hub B/L/7B 构造参数推导。B=1/B=2表示输入图像数，无训练 crop 倍增。
+
+| 模型/输入 | B=1 的 token 序列 | B=2 的 token 序列 | B=1 的单份 Q/K/V |
+|---|---|---|---|
+| ViT-B /224² | `[1,201,768]` | `[2,201,768]` | `[1,12,201,64]` |
+| ViT-L /224² | `[1,201,1024]` | `[2,201,1024]` | `[1,16,201,64]` |
+| ViT-7B /256² | `[1,261,4096]` | `[2,261,4096]` | `[1,32,261,128]` |
+| ViT-7B /512² | `[1,1029,4096]` | `[2,1029,4096]` | `[1,32,1029,128]` |
+| ViT-B /224×320 | `[1,285,768]` | `[2,285,768]` | `[1,12,285,64]` |
+
+CLS/storage不参与空间reshape；最后一行的 patch 网格为14×20、P=280，dense 输出 `[B,768,14,20]`。不能把285个token整体恢复为网格。
+
+#### 10.10.2 FLOPs 与显存不是同一个量
+
+按一次乘加记2 FLOPs，单个block主要矩阵计算为 QKV+输出投影 $8BND^2$，两次attention乘法 $4BN^2D$；普通MLP为 $4BNDF$，SwiGLU为 $6BNDF$（$F$ 是实际隐藏宽度）。忽略 norm、激活、RoPE、softmax 和偏置加法。
+
+$$\mathrm{FLOPs}_{7B,block}\approx B(20ND^2+4N^2D),\qquad D=4096,\ F=8192.$$
+
+【静态推导】在 B=1、N=261、40层时，主矩阵项约3.548 TFLOPs；加上 patch projection 等接近论文 Figure 16(a)，p.30 的3550 GFLOPs。此对应用于检查数量级，不是性能benchmark。
+
+| 模型 | 论文参数量 | B=1 /256² GFLOPs | B=1 /512² GFLOPs | B=2 /512² 算术量 |
+|---|---:|---:|---:|---:|
+| ViT-B | 86M | 47 | 216 | 约432 GFLOPs（按batch线性推导） |
+| ViT-L | 300M | 163 | 721 | 约1442 GFLOPs（推导） |
+| ViT-7B | 6716M | 3550 | 14515 | 约29030 GFLOPs（推导） |
+
+参数量及B=1的两列GFLOPs来自 Figure 16(a)，p.30；最后一列仅是理想算术翻倍，不意味着吞吐或时延翻倍。
+
+【静态推导】7B@256、B=1 的一份 bf16 QKV联合张量约6.12 MiB；若显式保存 fp32 attention score `[1,32,261,261]`，约8.32 MiB。SDPA 可采用融合内核不显式保留完整score，不能把这个量直接当作实测峰值显存。
+
+#### 10.10.3 训练视图与 Gram 的额外成本
+
+以每卡原图 B=2、主训练为例，student处理4份global+16份local，EMA只处理4份global。未计5个前缀token时，student总patch数为 $4\times256+16\times49=1808$；计前缀后为1908（静态推导）。
+
+Gram修复额外处理4份512² teacher输入；其teacher前向单独约 $4\times14515=58060$ GFLOPs（由 Figure 16(a)，p.30 推导），尚不含student反向、两个projection heads、通信或checkpoint重算。
+
+不能按“训练循环调用backbone三次”粗算成本：一次调用内可能包含不同crop分辨率、多张图；teacher没有反向，student的drop-path和activation-checkpointing也改变实际执行量。
+
+| student 分辨率 | P | 单图单份 fp32 Gram | 修复例 B=1 两份global | 修复例 B=2 四份global |
+|---|---:|---:|---:|---:|
+| 256² | 256 | 0.25 MiB | 0.5 MiB | 1 MiB |
+| 512² | 1024 | 4 MiB | 8 MiB | 16 MiB |
+| 768² | 2304 | 20.25 MiB | 40.5 MiB | 81 MiB |
+
+此表全部由 $4nP^2$ 字节推导，只算一侧Gram；student/teacher两侧、差值、临时buffer、梯度和特征还需额外内存，不能称作训练总显存。
+
+【静态推导】两侧Gram矩阵乘法合计约 $4nP^2D$ FLOPs；B=2、256²、D=4096时约4.295 GFLOPs。相比7B teacher前向，它未必是此分辨率的主要算力瓶颈，但随分辨率按 $P^2$ 增长很快。
+
+#### 10.10.4 复现检查点与本轮没有做的事
+
+最小静态核对顺序是：图像归一化与几何配对 → token数量和切片 → norm分支 → Q/K RoPE与V不变 → head输出维 → DINO配对权重 → iBOT mask加权 → Gram teacher初始化与schedule累计索引。
+
+若将来编写单元测试，可用3.7.3的三patch例子检查置换敏感性，用通道正交矩阵检查Gram不变性，并验证B=1只用于前向形状检查；本轮未创建或执行这些训练/模型测试。
+
+本轮仅使用官方PDF、固定源码与四份配置作静态核验；**未下载权重，未安装DINOv3依赖，未运行模型前向、训练、蒸馏或下游评测**。数字是论文转录或已标注的算术推导，不是本机复现成绩。
+
+HF `facebook/dinov3-vitb16-pretrain-lvd1689m` 的 `config.json` 在2026-11-13匿名请求返回HTTP401及restricted提示；未登录、未读取token、未绕过gate，因此没有可声称已核验的HF config内容或权重revision。
+
+ViT-B的真实参数来自该commit的 `dinov3/hub/backbones.py:277–313`，不伪装为HF下载结果。源码commit、PDF哈希、四份YAML及访问限制见同名assets中的来源记录。
 
 ## 11. 材料来源
 

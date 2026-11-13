@@ -9,6 +9,7 @@ doi: null
 source: https://arxiv.org/abs/2304.07193
 project: https://ai.meta.com/blog/dino-v2-computer-vision-self-supervised-learning
 code: https://github.com/facebookresearch/dinov2
+code_commit: 7764ea0f912e53c92e82eb78a2a1631e92725fc8
 tags:
   - self-supervised-learning
   - vision-foundation-model
@@ -17,7 +18,7 @@ tags:
   - data-curation
   - visual-geometry
 created: 2026-10-15
-updated: 2026-10-31
+updated: 2026-11-13
 ---
 
 # DINOv2：无监督鲁棒视觉特征
@@ -32,7 +33,9 @@ updated: 2026-10-31
 | 发表 | Transactions on Machine Learning Research，2024-01 |
 | arXiv | [2304.07193](https://arxiv.org/abs/2304.07193) |
 | 官方项目页 | [Meta AI：DINOv2](https://ai.meta.com/blog/dino-v2-computer-vision-self-supervised-learning) |
-| 官方代码 | [facebookresearch/dinov2](https://github.com/facebookresearch/dinov2) |
+| 官方代码 | **已开源训练、评测与推理代码**：[facebookresearch/dinov2](https://github.com/facebookresearch/dinov2)；LVD-142M 数据未公开 |
+| 本轮核验 | 2026-11-13；实际 detached checkout `7764ea0f912e53c92e82eb78a2a1631e92725fc8`，提交日期 2026-06-03；仅静态核读 |
+| 官方 HF 配置 | `facebook/dinov2-base`，revision `f9e44c814b77203eaa57a6bdbbd535f21ede1415`；已下载两份 JSON，未下载大权重 |
 | 本地原文 | `assets/DINOv2 - 无监督鲁棒视觉特征/sources/paper.pdf` |
 | 精读日期 | 2026-10-15 |
 | 重要性评估 | **★★★★★（5/5）**：它把纯图像自监督从 ImageNet 范围内的算法竞赛推进为可直接复用的通用视觉骨干，尤其奠定了后续深度、对应、3D 与视觉世界模型使用稠密预训练特征的工程范式。 |
@@ -161,7 +164,7 @@ DINOv2 的提升不能只归因于 loss。
 
 附录给出更细阶段：约 **1.3B** 原始候选经 self-dedup 后为 **1.1B**，再对评测数据做 relative dedup 后为 **744M**。
 
-这不是严格冲突，而是主文与附录对“原始 / 初筛后 / 自去重后”阶段采用了不同粒度和四舍五入口径。
+这些数字来自不同段落：主文 Sec.3（p.5）写后处理后 1.2B unique，附录 A.3（p.29）从 1.3B 起算。论文没有提供两者逐阶段对账，不能确定差异仅由四舍五入造成；应保留原始口径，不把 1.2B→1.3B 拼成确定的数据流。
 
 ### 3.3 Self-deduplication：先消除网页冗余
 
@@ -176,9 +179,7 @@ DINOv2 的提升不能只归因于 loss。
 
 形式上，图像 $s,r$ 的相似度为：
 
-$$
-m(s,r)=\frac{f(s)^\top f(r)}{\|f(s)\|_2\|f(r)\|_2}.
-$$
+$$m(s,r)=\frac{f(s)^\top f(r)}{\|f(s)\|_2\|f(r)\|_2}.$$
 
 这里的 $f$ 是 copy-detection 或 retrieval encoder，而不是文本编码器。
 
@@ -216,7 +217,7 @@ $$
 适用于较小的细粒度、分割、深度和检索数据集：
 
 - 先把 744M 网页池分成 100,000 个 k-means clusters；
-- 找出包含至少 3 个种子图的 clusters；
+- 找出关联**超过 3 个**种子图的 clusters（附录 A.4，p.29 原文为 `more than 3`，不是至少 3 个）；
 - 从相关 cluster 中采样最多 10,000 张图；
 - 对每个小型种子数据集，最终最多保留 1M 张 retrieved images。
 
@@ -238,9 +239,7 @@ Cluster-based retrieval 不是给每个 query 固定取邻居，而是先发现�
 
 最终精确规模为：
 
-$$
-|\mathrm{LVD\text{-}142M}|=142{,}109{,}386.
-$$
+$$|\mathrm{LVD\text{-}142M}|=142{,}109{,}386.$$
 
 这种 balancing 的本质是：
 
@@ -262,7 +261,7 @@ $$
 
 ### 3.8 数据消融告诉了什么
 
-相同 ViT-g/14、相同迭代数下：
+以下为 **Table 2（PDF p.8）**：相同 ViT-g/14、相同迭代数，且**训练短于最终模型、不做高分辨率适配**。该消融不能与最终模型的 Table 4/10 数字混为同一 protocol。
 
 | 预训练数据 | INet-1k | ImageNet-A | ADE20K | Oxford-M | iNat2018 | iNat2021 | Places205 |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -293,9 +292,7 @@ DINOv2 保留 DINO / iBOT 的 online teacher 结构：
 
 如果 student 参数为 $\theta_s$，teacher 参数为 $\theta_t$，则：
 
-$$
-\theta_t \leftarrow m\theta_t+(1-m)\theta_s.
-$$
+$$\theta_t \leftarrow m\theta_t+(1-m)\theta_s.$$
 
 EMA teacher 相当于时间集成后的目标网络，避免 student 与目标同时剧烈移动。
 
@@ -305,17 +302,13 @@ EMA teacher 相当于时间集成后的目标网络，避免 student 与目标�
 
 student 分布为：
 
-$$
-p_s=\operatorname{softmax}(z_s/\tau_s).
-$$
+$$p_s=\operatorname{softmax}(z_s/\tau_s).$$
 
 teacher 分布经温度与 centering / balancing 后记为 $p_t$。
 
 图像级损失是交叉熵：
 
-$$
-\mathcal{L}_{\mathrm{DINO}}=-\sum_k p_t^{(k)}\log p_s^{(k)}.
-$$
+$$\mathcal{L}_{\mathrm{DINO}}=-\sum_k p_t^{(k)}\log p_s^{(k)}.$$
 
 直觉上，它让不同视角共享图像级语义：
 
@@ -331,9 +324,7 @@ student 的部分输入 patches 被替换为 mask tokens，teacher 看完整图�
 
 只在被 mask 的位置 $i$ 上比较 student 与 teacher 的 patch prototype distribution：
 
-$$
-\mathcal{L}_{\mathrm{iBOT}}=-\sum_{i\in\mathcal{M}}\sum_k p_{t,i}^{(k)}\log p_{s,i}^{(k)}.
-$$
+$$\mathcal{L}_{\mathrm{iBOT}}=-\sum_{i\in\mathcal{M}}\sum_k p_{t,i}^{(k)}\log p_{s,i}^{(k)}.$$
 
 它要求 student 根据上下文恢复 teacher 对局部 patch 的表示，而不是重建 RGB。
 
@@ -374,7 +365,7 @@ DINO 原始 teacher 采用 running mean centering，再做 sharpened softmax。
 
 DINOv2 按 Ruan et al. 的建议，用 SwAV 风格的 Sinkhorn-Knopp（SK）batch normalization 替代 teacher 的普通 softmax-centering，并运行 3 次迭代。
 
-可以把 SK 理解为在一个 batch 内对 teacher prototype assignments 做近似双随机归一化：
+可以把 SK 理解为在跨卡全局 batch 内交替约束 teacher assignments 的样本与 prototype 边际；输出每个样本的概率和为 1，而 prototype 总量趋近全局 assignment 数除以 prototype 数，不是行列和都为 1 的方阵“双随机”条件（具体轴与三轮迭代误差见 12.9.7）：
 
 - 每个样本的分配需要归一；
 - prototype 的 batch 使用量也被约束得更平衡；
@@ -397,28 +388,21 @@ KoLeo 来自 Kozachenko–Leonenko differential entropy estimator。
 
 对 batch 内 L2-normalized CLS features $x_1,\dots,x_n$，定义最近邻距离：
 
-$$
-d_{n,i}=\min_{j\neq i}\|x_i-x_j\|_2.
-$$
+$$d_{n,i}=\min_{j\neq i}\|x_i-x_j\|_2.$$
 
 正则为：
 
-$$
-\mathcal{L}_{\mathrm{KoLeo}}=-\frac{1}{n}\sum_{i=1}^{n}\log d_{n,i}.
-$$
+$$\mathcal{L}_{\mathrm{KoLeo}}=-\frac{1}{n}\sum_{i=1}^{n}\log d_{n,i}.$$
 
 最小化它会惩罚彼此过近的样本，推动特征在单位超球面上更均匀展开。
 
-论文文字可被读成对 global-view CLS 使用 KoLeo；锁定版本的训练代码实际把 `student_cls_tokens.chunk(2)` 后的两个 global crop 分别送入 KoLeo 再求和，权重为 0.1，并且每张 GPU 内独立计算，不做跨 GPU 通信。
+论文附录 **B.1（PDF p.29）明确写第一个 global crop、每张 GPU 内计算、此步无跨卡通信**。锁定代码 `dinov2/train/ssl_meta_arch.py:313` 则把 `student_cls_tokens.chunk(2)` 后的**两个 global crops 分别计算后求和**，整体乘 0.1；`dinov2/loss/koleo_loss.py:25` 的近邻搜索仍只在本卡进行。这是论文与该提交的真实差异，不应把原文含糊化；详见 12.9.8 的边界和日志缩放。
 
 示意性的总目标为：
 
-$$
-\mathcal{L}
-=\mathcal{L}_{\mathrm{DINO}}
-+\mathcal{L}_{\mathrm{iBOT}}
-+0.1\mathcal{L}_{\mathrm{KoLeo}}.
-$$
+$$\mathcal{L}=\mathcal{L}_{\mathrm{DINO}}+\mathcal{L}_{\mathrm{iBOT}}+0.1\mathcal{L}_{\mathrm{KoLeo}}.$$
+
+这里仅表达目标组成；锁定代码的 crop 平均、mask 权重及两份 KoLeo 的系数应以 12.9.8–12.9.9 的精确训练目标为准。
 
 KoLeo 消融最能说明它的作用：
 
@@ -475,7 +459,7 @@ ViT-g 与原始 giant ViT 配置不同：
 - 625k iterations；
 - AdamW；
 - batch size 3072；
-- base learning rate $3.5\times10^{-4}$；
+- Table 16 报告的学习率约 $3.5\times10^{-4}$（全局 batch=3072；代码的 base LR=0.0002，经平方根规则缩放，见12.7）；
 - 100k iterations warmup；
 - weight decay 从 0.04 cosine 增至 0.2；
 - stochastic depth 0.4；
@@ -581,7 +565,7 @@ DINOv2 的方案是：
 
 作者固定 ViT-g/14 作为 teacher，再复用自监督训练框架训练较小 student。
 
-相对主训练有四项变化：
+相对主训练有以下变化：
 
 - teacher 是已经训练好的更大模型，完全冻结；
 - 保留一个 student EMA，并把 EMA student 作为最终模型；
@@ -599,7 +583,7 @@ DINOv2 的方案是：
 
 同样是 ViT-L/14：
 
-| 模型 | INet-1k | 8 类任务分割均值 | Depth ↓ | 分类均值 | 细粒度 | 检索 | A/R/Sketch | 视频 |
+| 模型 | INet-1k | Segm. 汇总 | Depth 相对值 ↓ | 分类均值 | 细粒度 | 检索 | A/R/Sketch | 视频 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | ViT-L scratch | 84.5 | 72.2 | 1.10 | 90.2 | 75.8 | 71.3 | 69.5 | 67.3 |
 | ViT-L distilled | **86.3** | **73.3** | **1.08** | **91.2** | **77.6** | **76.3** | **74.5** | **67.5** |
@@ -825,6 +809,8 @@ DINOv2-g +ms 的 ADE20K 53.0 mIoU 接近 MAE 全微调 + UperNet 的 53.6。
 这说明强 frozen backbone 可以降低下游训练范围，但“冻结”不等于系统轻量：adapter、decoder、高分辨率和多尺度推理仍可能很昂贵。
 
 ### 7.8 单目深度
+
+以下为 **Table 11（PDF p.16）**，三组数据都报告 **RMSE，越低越好**，不是 AbsRel。`lin.4` 使用沿网络深度选出的四层，并非分割 `+ms` 的最后四层；具体层号见12.11.1。
 
 | 方法 | NYUd lin.1 / lin.4 / DPT ↓ | KITTI lin.1 / lin.4 / DPT ↓ | NYUd→SUN lin.1 / lin.4 / DPT ↓ |
 |---|---:|---:|---:|
@@ -1192,7 +1178,7 @@ Dollar Street 上 DINOv2-g：
 - 高收入 90.5；
 - 低收入 67.4，差 23.1 points。
 
-论文正文用相对下降口径报告更大的 25.7% 地区差与 31.7% 收入差。
+论文正文 pp.18–19 另写 25.7% 与 31.7%，但这些百分比不能由 Table 12 的上述数值直接复算：以欧洲和高收入为分母，相对下降分别约 17.50% 和 25.52%。这里保留表格及百分点差值，并把正文百分比列为未解释的一致性问题，不再声称它们只是同一组数的另一种相对口径。
 
 这说明“更大、更精选、更通用”并未自动消除西方与高收入分布偏差。
 
@@ -1220,7 +1206,7 @@ Dollar Street 上 DINOv2-g：
 
 - 分类：CLS，或 CLS + mean pooled patch tokens；
 - 检索：归一化全局 embedding，注意 KoLeo 带来的邻域结构；
-- 分割 / 深度：使用 patch tokens，并考虑最后四层特征；
+- 分割 / 深度：使用 patch tokens；分割 `+ms` 取最后四层，深度 `lin.4` 沿网络深度取四层，须按具体协议选择（见 12.11.1）；
 - 对应：保持高分辨率与规则 patch grid，不要只取 CLS。
 
 ### 11.2 若目标是复现论文数字
@@ -1278,7 +1264,7 @@ DINOv2 最值得复用的不是 142M 这个数字，而是数据原则：
 |---|---|
 | 官方仓库 | `facebookresearch/dinov2` |
 | 源码 commit | `7764ea0f912e53c92e82eb78a2a1631e92725fc8`（2026-06-03） |
-| 论文主训练 config | `dinov2/configs/train/vitg14.yaml`，并继承 `dinov2/configs/ssl_default_config.yaml` |
+| 公开 ViT-g 训练 config | `dinov2/configs/train/vitg14.yaml`，继承 `dinov2/configs/ssl_default_config.yaml`；不等于完整LVD-142M发布训练清单 |
 | 原论文主干权重 | `dinov2_vitb14_pretrain.pth`、`dinov2_vitl14_pretrain.pth`、`dinov2_vitg14_pretrain.pth` |
 | 后续 register 权重 | 文件名含 `reg4`；不用于复现原论文模型 |
 | Hub 构造入口 | `dinov2/hub/backbones.py::_make_dinov2_model` |
@@ -1306,9 +1292,7 @@ DINOv2 最值得复用的不是 142M 这个数字，而是数据原则：
 
 记输入已变换为 $x\in\mathbb{R}^{B\times3\times H\times W}$，要求 $H,W$ 都能被 patch size $p=14$ 整除。定义
 
-$$
-h=H/14,\qquad w=W/14,\qquad P=hw,\qquad R=\text{num\_register\_tokens}.
-$$
+$$h=H/14,\qquad w=W/14,\qquad P=hw,\qquad R=\text{num\_register\_tokens}.$$
 
 原论文模型 $R=0$；后续 `_reg` 模型 $R=4$。完整顺序严格对应代码：
 
@@ -1322,7 +1306,7 @@ $$
 8. **末端 LayerNorm**：`x_norm=self.norm(x)`，shape 仍为 $[B,T,D]$。
 9. **字段切片**：`forward_features` 返回字典；普通 `forward(is_training=False)` 只返回 `head(x_norm_clstoken)`，而 `head` 是 `Identity`，故最终是 $[B,D]$ CLS。
 
-#### 全链路张量总表（发布模型）
+#### 12.3.1 全链路张量总表（发布模型）
 
 | 阶段 / 字段 | 符号 shape | ViT-B/14 @224 | ViT-L/14 @518 | ViT-g/14 @518 |
 |---|---|---:|---:|---:|
@@ -1342,7 +1326,7 @@ $$
 
 ### 12.4 training heads：multi-crop、teacher/student 与 iBOT 的 shape
 
-以下采用论文主配置：每卡原图 batch 为 $b=12$，2 个 224 global crops、8 个 98 local crops，ViT-g/14 的 $D=1536$，global patch 数 $P_g=16^2=256$，local patch 数 $P_l=7^2=49$，DINO 与 iBOT 各有 $K=131072$ prototypes、bottleneck 384。若讨论全局 batch，只需把 $b$ 替换为 3072；代码 shape 逻辑相同。
+以下采用锁定提交的 **default + `vitg14.yaml` 合并配置**：每卡原图 batch 为 $b=12$，2 个 224 global crops、8 个 98 local crops，ViT-g/14 的 $D=1536$，global patch 数 $P_g=16^2=256$，local patch 数 $P_l=7^2=49$。两个 head 均有 $K=131072$ prototypes，但 **DINO bottleneck=384，iBOT bottleneck=256**；后者未被 `vitg14.yaml` 覆盖。这不是完整的 LVD-142M 发布训练清单，YAML 的数据源仍是 ImageNet22k。全局原图 batch=3072 需本卡 12 配合 256 ranks；不能把本地 shape 中的 $b$ 直接替换为 3072 来描述实际单卡内存，尤其 KoLeo 是本地计算而 SK 使用全局统计。
 
 | 张量 | shape | 来源 / 目的 |
 |---|---:|---|
@@ -1357,22 +1341,22 @@ $$
 | DINO student global logits | $[2b,K]=[24,131072]$ | global view A 与 teacher B 配对，反之亦然 |
 | DINO teacher logits / SK 分布 | $[2b,K]=[24,131072]$ | 先 head，再 3 次 Sinkhorn-Knopp |
 | masked indices | $[M]$，$0\le M\le2bP_g$ | 从 flatten 后的 teacher/student global patch 中选位置 |
-| iBOT student / teacher logits | $[M,K]=[M,131072]$ | 只计算被 mask 位置；不是 $[2b,256,K]$ 全量常驻 |
+| iBOT student / teacher 有效 logits | $[M,K]=[M,131072]$ | 送入 SK / loss 的有效部分；head 实际先计算 $[U,K]$ 再截取前 $M$ 行，$U=\text{upperbound}$，不能忽略 padding 开销 |
 | KoLeo 输入 | 两组 $[b,D]=[12,1536]$ | 两个 global CLS 分别计算后求和 |
 
 **多 crop 的语义配对。** Teacher 只 forward 两个 global views。Student 同时 forward global 与 local；DINO loss 让 8 个 local views 各自匹配两份 teacher global 分布，同时两份 student global 只做交叉视图配对，不让同一视图复制自己。`BlockDiagonalMask.from_tensor_list` 只是把不同长度序列打包进一次高效计算，attention 仍被 block diagonal 隔离，crop 间不会在 backbone 内互相看见。
 
-**训练 head 与推理 backbone 必须分开。** `DINOHead` 和 `iBOTHead` 都是训练期 prototype projector：$D\to2048\to2048\to384\to131072$（中间 GELU，384 维 L2 normalize，末层 weight norm）。发布的 backbone-only checkpoint 和常规 `forward_features` 不需要这些 heads；131072 维 prototype logits 不是下游视觉特征，也不是类别概率。下游应读取 $D$ 维 CLS / patch tokens。
+**训练 head 与推理 backbone 必须分开。** 两个独立模块都由 `DINOHead` 类构造，并没有单独的 `iBOTHead` 类。DINO 为 $D\to2048\to2048\to384\to131072$，iBOT 为 $D\to2048\to2048\to256\to131072$（两次 GELU、各自 bottleneck 的 L2 normalize、末层 weight norm）。发布的 backbone-only checkpoint 和常规 `forward_features` 不需要这些 heads；131072 维 prototype logits 不是下游视觉特征，也不是类别概率。下游应读取 $D$ 维 CLS / patch tokens。
 
 **teacher/student 更新。** Student backbone+heads 接受梯度；teacher 同构但 `requires_grad=False`，参数按 $\theta_t\leftarrow m\theta_t+(1-m)\theta_s$ 更新。Teacher 看未 mask global；student global 的 mask token 使 iBOT 目标成为“从上下文预测 teacher 完整 patch 表示”，而不是 RGB 重建。
 
 ### 12.5 代码与论文 / 常见调用的差异
 
-1. **ViT-B 深度**：真实 `vit_base` 是 12 blocks、12 heads、768 维；不是 18 blocks。上文模型表已据源码修正。
+1. **ViT-B 深度存在来源冲突**：PDF Table 17（p.31）确实印为 **18 blocks**，不是抽取错误；锁定源码 `dinov2/models/vision_transformer.py:380` 的 `vit_base` 与官方 HF config 都是 **12 blocks、12 heads、768 维**。上文发布模型表按代码/config 写 12，同时保留论文表格差异；本轮未下载权重逐层验参。
 2. **原论文无 register**：当前类始终暴露 `register_tokens` 分支和 `x_norm_regtokens` 字段，但 `num_register_tokens=0` 时字段 shape 为 $[B,0,D]$；不能据当前 API 反推原论文用了 registers。
 3. **位置编码先加、register 后插**：DINOv2 register 不是和 patch 一起做 absolute-pos interpolation；这是由 `prepare_tokens_with_masks` 的语句顺序决定的。
 4. **Hub 默认建 518 grid**：主训练 config 写 224，而发布 Hub 构造默认 518；两者分别对应初始主训练与高分辨率适配后的发布 checkpoint。
-5. **98 而非默认 96**：`ssl_default_config.yaml` 默认 local size 96，但论文主 `vitg14.yaml` 覆盖为 98，使 $98/14=7$ 精确整除。只看 default config 会得到无法被 patch size 14 整除的错误复现。
+5. **98 而非默认 96**：`ssl_default_config.yaml` 默认 local size 96，但公开训练配置 `vitg14.yaml` 覆盖为 98，使 $98/14=7$ 精确整除。只改架构与 patch size、却保留 default 的 96，会得到无法被 patch size 14 整除的错误复现；default 自身的 patch size 是 16。
 6. **KoLeo 实现作用于两个 global chunks**：锁定代码对两个 $[b,D]$ global CLS 分别求 KoLeo 再相加；不应写成只处理第一个 global crop。
 7. **训练配置不等于发布推理依赖**：xFormers、FSDP、block chunking、DINO/iBOT heads 属于训练系统；加载 backbone 做普通特征抽取不要求复建 teacher 或 prototype heads。
 8. **动态宽高命名容易误读**：源码在 `prepare_tokens_with_masks` 中把张量后两维命名为 `w,h`，本文统一按 PyTorch 约定写作 $H,W$；公式以实际 tensor 维序为准。
@@ -1387,6 +1371,439 @@ $$
 - **训练 shape 单测**：用小 $b$ 跑 `collate_data_and_cast`，逐项核对 global/local batch、mask flatten index、$M$ 个 iBOT logits；不要先尝试完整 3072 batch。
 - **原论文复现**：选无 `reg4` 权重；若研究后续 register 版本，单独记录 `R=4`、antialias interpolation 与 offset=0，不能把两套结果合并。
 - **本轮源码复核**：已对官方仓库做 detached checkout 到 `7764ea0f912e53c92e82eb78a2a1631e92725fc8`，逐文件复核 `vision_transformer.py`、`ssl_meta_arch.py`、两份合并 config 与 Hub 权重入口；本节 shape 不依赖网页代码镜像或二手实现。
+
+### 12.7 合并配置审计：哪些参数真的被覆盖
+
+本轮在 `/tmp/dinov2-audit-20261113.XU5AQR/repo` 实际检出上述 commit；作者日期与提交日期同为 `2026-06-03T17:28:49+02:00`，工作树干净，未回退到其他提交。
+源码路径均相对该仓库，后面的 `文件:行号` 只适用于此提交；2026 年代码不能冒充 2023 年首次发布快照。
+`dinov2/utils/config.py:40` 的优先级为 default → 指定 YAML → CLI 覆盖，之后 `apply_scaling_rules_to_cfg` 才缩放学习率。
+下面按该顺序人工逐键核对，没有导入 OmegaConf 或执行仓库脚本。
+
+| 参数 | default | `vitg14.yaml` 覆盖后 | 解释 |
+|---|---|---|---|
+| `student.arch / patch_size` | `vit_large / 16` | `vit_giant2 / 14` | 40 层、1536 维、24 heads 由模型工厂决定 |
+| `student.ffn_layer / block_chunks` | `mlp / 0` | `swiglufused / 4` | 4 个 FSDP 包装块，每块含 10 个真实 blocks |
+| `student.drop_path_rate` | 0.3 | 0.4 | `drop_path_uniform=true` 未改，所有层同一 drop rate |
+| `student.layerscale` | `1e-5` | `1e-5` | 不等于发布模型 Hub 构造时的初始值 1.0 |
+| `dino.head_n_prototypes` | 65536 | 131072 | teacher/student 都用这一维度 |
+| `dino.head_bottleneck_dim` | 256 | 384 | 覆盖只发生在 `dino` 子树 |
+| `ibot.separate_head` | false | true | 独立参数，不是仅换 loss 名字 |
+| `ibot.head_n_prototypes` | 65536 | 131072 | 与 DINO 数量相同不等于共享原型 |
+| `ibot.head_bottleneck_dim` | 256 | **256，未覆盖** | 不能从 DINO 的 384 自动继承 |
+| 两个 head 的 `hidden_dim / nlayers` | `2048 / 3` | `2048 / 3` | 三个 MLP 线性层，不含末端 prototype 线性层 |
+| `train.batch_size_per_gpu / centering` | `64 / centering` | `12 / sinkhorn_knopp` | 不再调用 EMA-center 分支 |
+| `train.dataset_path` | `ImageNet:split=TRAIN` | `ImageNet22k` | 不是 LVD-142M 的可下载清单 |
+| `optim.epochs / warmup_epochs` | `100 / 10` | `500 / 80` | 与固定 1250 iter/epoch 相乘 |
+| `optim.base_lr / weight_decay_end` | `0.004 / 0.4` | `0.0002 / 0.2` | base LR 还不是全局 batch=3072 的实际峰值 |
+| `teacher.momentum_teacher` | 0.992 | 0.994 | 终值 1 不变 |
+| `teacher.warmup_teacher_temp_epochs` | 30 | 30 | 温度 warmup 是 37500 步，不是 LR 的 100000 步 |
+| `crops.global_crops_size / local_crops_size` | `224 / 96` | `224 / 98` | local 网格从默认 `/16` 的 6×6 改成 `/14` 的 7×7 |
+| `student.num_register_tokens` | 0 | 0 | 本节默认只走无-register 分支 |
+
+`dinov2/train/train.py:65` 使用的“epoch”是调度单位，并非必定扫完数据集一次：$500\times1250=625000$ steps，LR warmup 为 $80\times1250=100000$ steps。
+Teacher 温度从 0.04 到 0.07，之后维持 0.07；student 温度 0.1 来自两个 loss 类构造默认值，而不是 YAML 的 teacher 温度。
+
+$$\mathrm{lr}=2\times10^{-4}\sqrt{12W/1024};\qquad W=256\Rightarrow\mathrm{lr}=3.4641016\times10^{-4}\approx3.5\times10^{-4}.$$
+
+因此 Table 16（p.31）的 `3.5e-4` 与 YAML `2e-4` 在该 batch 条件下可由缩放规则解释，并非两份互相矛盾的峰值 LR。
+`optim.clip_grad=3.0`、`freeze_last_layer_epochs=1`、`patch_embed_lr_mult=0.2` 仍继承；最后一项使 patch projection 学习率只有基准的 20%。
+README 的 long setup（`README.md:526`）示范的是 ViT-L/14、96 GPUs、ImageNet-22k；不能把该命令节点数当成 ViT-g 的 3072 batch 配置。
+
+### 12.8 具体 B=1 / B=2：推理和训练不能共用一个 batch 含义
+
+本节 **$B$ 专指每卡原始图像数**，$W$ 为 rank 数；`collate.py` 自己的局部变量 `B` 实际是 $2B$ 个 global crops，SK 源码里的 `B` 又是全局 assignment 数。
+所有表中形状为静态推导，不是本机 forward 的测量结果；$B=1$ 用于解释接口，不能视为有效 KoLeo 训练 batch。
+
+| 阶段 | 每卡 B=1 | 每卡 B=2 | 模型/条件 |
+|---|---|---|---|
+| HF 预处理后的单视图输入 | `[1,3,224,224]` | `[2,3,224,224]` | ViT-B/14 推理 |
+| patch embedding | `[1,256,768]` | `[2,256,768]` | 16×16 网格 |
+| CLS+patch | `[1,257,768]` | `[2,257,768]` | 无 register |
+| 标准 attention 的每份 Q/K/V | `[1,12,257,64]` | `[2,12,257,64]` | xFormers 实际布局见 12.9.4 |
+| `x_norm_clstoken` | `[1,768]` | `[2,768]` | LayerNorm，不保证单位 L2 norm |
+| `x_norm_patchtokens` | `[1,256,768]` | `[2,256,768]` | 不含 CLS |
+| 518 输入的 patch / CLS+patch | `[1,1369,768] / [1,1370,768]` | `[2,1369,768] / [2,1370,768]` | 37×37 网格 |
+| 训练 global images | `[2,3,224,224]` | `[4,3,224,224]` | 以下改用 ViT-g 主训练配置 |
+| 训练 local images | `[8,3,98,98]` | `[16,3,98,98]` | 8 个局部视图/原图 |
+| student global tokens | `[2,257,1536]` | `[4,257,1536]` | mask 后仍保留完整序列 |
+| student local tokens | `[8,50,1536]` | `[16,50,1536]` | 49 patches+CLS |
+| student DINO logits | `[10,131072]` | `[20,131072]` | global/local 合计 |
+| teacher DINO logits | `[2,131072]` | `[4,131072]` | 只处理 global |
+| KoLeo 的两次独立输入 | 各 `[1,1536]` | 各 `[2,1536]` | 不混两个 views，也不跨卡 gather |
+
+例如 $B=2$ 原图为 A、B，global 堆叠顺序是 `[A_g1,B_g1,A_g2,B_g2]`，不是 `[A_g1,A_g2,B_g1,B_g2]`。
+Teacher **只反转 CLS 的两个 chunks**，得到 `[A_g2,B_g2,A_g1,B_g1]`；patch tokens 仍保持原序，所以 iBOT 同位置配对不会被交换。
+Student 的 8 个 local chunks 各有两行，与两份 teacher global 目标比较；每张原图对应 16 个 local-global 项和 2 个 global-global 项，共 18 项。
+
+### 12.9 核心模块四段拆解
+
+#### 12.9.1 多裁剪与归一化：先固定几何，再谈 mask
+
+**输入输出与内部张量流。** `dinov2/data/augmentations.py:96` 将一张图变成 2 个 global、8 个 local tensors；`collate.py:16` 再按 crop-major 拼 batch。
+$B=2$ 时输出为 `[4,3,224,224]` 与 `[16,3,98,98]`，teacher 使用同一份 global pixels，而不是再次独立采样增强。
+`global_crops_teacher` 虽在增强字典里存在，当前 collate / `SSLMetaArch` 的实际调用链仍读取 `global_crops`。
+
+**为什么这么设计。** iBOT 的 patch 对齐依赖 teacher/student 同一 crop 的几何位置；只有 student 随后替换部分 patch embedding。
+DINO 跨视图语义对齐则由 loss 的配对实现，不能靠让 teacher 的 patch 图随机错位来增加“增强”。
+
+**关键超参。** global scale 为 `[0.32,1.0]`，local 为 `[0.05,0.32]`；二者均 bicubic resize、水平翻转概率 0.5。
+ColorJitter 配置为 brightness/contrast/saturation/hue=`0.4/0.4/0.2/0.1`，外层概率 0.8；灰度概率 0.2。
+`ToTensor` 后使用 ImageNet mean/std，见 `dinov2/data/transforms.py:42`；HF 的 rescale 与 normalize 也不能重复做两遍。
+
+**代码与论文的差异。** 论文 p.6 解释 224/98，但很多尺寸是代码默认加覆盖后的结果，不是 `DataAugmentationDINO` 默认 local=96。
+还有一个静态注意点：增强调用的 `GaussianBlur(p=...)` 经 `transforms.py:17` 转成 `RandomApply(p=1-p)`；不能只抄调用处数字就宣称已核验最终施加概率。本轮没有运行 torchvision 做随机增强统计。
+
+#### 12.9.2 Mask 采样、加权与 upperbound padding
+
+**输入输出与内部张量流。** `dinov2/data/collate.py:20` 以 $G=2B$ 张 global 图计算 $S=\lfloor0.5G\rfloor$ 个需 mask 的样本。
+先把 `[0.1,0.5]` 均分成 $S$ 个区间，每区间随机抽一个 ratio，调用 block mask generator，再与 $G-S$ 个全零 mask 混合打乱。
+输出 mask `[G,256]`、展平有效索引 `[M]`、每位置权重 `[M]` 和整数上界 $U$；不是每个 patch 独立以 0.5 概率遮挡。
+
+$$m_c=\sum_{j=1}^{256}\mathbf{1}[j\in\mathcal M_c],\qquad M=\sum_{c=1}^{G}m_c,\qquad w_{c,j}=1/\max(m_c,1).$$
+
+`mask_indices_list` 由 mask 的 row-major flatten 得到；例如 global row=2、patch=5 对应 `2*256+5=517`。
+Teacher 与 student 都在 `[G*256,1536]` 上 `index_select(dim=0)`，所以索引只含 patch，不应加 CLS 偏移。
+
+**为什么这么设计。** 每图内部除以实际 $m_c$，避免 mask 多的图天然拥有更高 loss 权重。
+`upperbound` 是供 projector 临时缓冲的容量，不是参与监督的 mask 数；block generator（`masking.py:73`）可能因十次尝试未能放下新块而提前停止，实际 $M$ 可小于请求量。
+
+**关键超参与数字例子。** $B=1$ 时 $G=2,S=1$，区间 `[0.1,0.5]`，$U=\lfloor256\times0.5\rfloor=128$。
+假设实际一张图有 64 个 mask、另一张无 mask，则 $M=64$，每个有效位置权重 $1/64$；这个假设仅是合法计数示例，不是固定随机结果。
+$B=2$ 时 $G=4,S=2$，区间为 `[0.1,0.3]` 与 `[0.3,0.5]`，$U=76+128=204$。
+假设实际 mask 数为 `[64,80,0,0]`，则 $M=144$；权重前 64 个为 $1/64$、后 80 个为 $1/80$，各个有 mask 的图的权重和均为 1。
+
+**代码与论文的差异。** 论文只概括 masked patch objective，当前实现还有容量 padding 与逐图等权，不能用一个对所有 $M$ patches 取 mean 的 CE 替代。
+主配置 `separate_head=true` 时，teacher/student iBOT 均先建 `[U,1536]` 零缓冲，前 $M$ 行填有效特征，再完整计算 head 的 `[U,131072]`，**在 head 之后截断**。
+对应路径为 `ssl_meta_arch.py:183` 与 `ssl_meta_arch.py:249`；padding 不是 attention mask，也不改变 backbone 序列长度。
+若 `separate_head=false`，teacher 将 `[2B CLS; U patch buffer]` 拼成 `[2B+U,D]` 过共享 DINO head；student 把 local/global CLS 与 $U$ 个 patch rows 打包过同一 head，之后才分别拆出前 $M$ 行。
+无 iBOT 时 teacher 直接处理 CLS，不创建 iBOT patch buffer；这才是第三条真实分支，不是“始终计算全图 patch logits”。
+在主配置无 BatchNorm、逐 token MLP 下，padding 不与有效 rows 混合；但训练后的 MLP bias 可让零输入产生非零 logits，必须先截去它们再做 SK，不能把 padding 当成额外有效样本。
+
+#### 12.9.3 Patch embedding、位置编码与输出网格
+
+**输入输出与内部张量流。** `dinov2/layers/patch_embed.py:65` 的卷积把 ViT-B 输入 `[2,3,224,224]` 变成 `[2,768,16,16]`，再展平为 `[2,256,768]`。
+`vision_transformer.py:216` 依次 mask replacement→前置 CLS→位置相加→可选 register 插入；无-register 最终 `[2,257,768]`。
+Masking 保留 256 个 patches，只替换值；它不是 MAE 式删除可见/不可见 tokens 的稀疏 encoder。
+
+**为什么这么设计。** 保留规则网格使 teacher/student 第 $j$ 个 patch 始终代表同一个 crop 位置，也让 downstream decoder 无需恢复被删除的 token 索引。
+位置插值仅处理 patch grid，CLS 的单独位置向量保留；非正方形图像也应按二维网格插值，不能对扁平序列做一维缩放。
+
+**关键超参。** RGB patch projection 每模型有 $3\times14\times14\times D+D=589D$ 个参数，ViT-B 为 452352，ViT-g 为 904704。
+224 主训练位置参数为 `[1,257,D]`，Hub 518 构造位置参数为 `[1,1370,D]`；二者不要在参数账中重复计数。
+无-register 默认 `interpolate_offset=0.1`、`antialias=false`；后续 reg4 Hub 覆盖为 `0.0 / true`。
+
+**代码与论文的差异。** 原论文不含 registers，代码支持的 `[B,0,D]` 空 register 输出也不是丢失字段。
+`x_norm_patchtokens` 中的 norm 指末端 LayerNorm；检索前所需 L2 normalize 是另一项操作，二者不能互换。
+对 `[1,3,224,448]` 推断得到 16×32=512 patches、513 tokens；这说明 `P` 不是由 checkpoint 的 37×37 网格永久写死。
+
+#### 12.9.4 Attention、sequence packing 与 stochastic depth
+
+**输入输出与内部张量流。** ViT-g 的 `[4,257,1536]` 经 QKV projection 变 `[4,257,4608]`，reshape 成 `[4,257,3,24,64]`。
+普通 SDPA 路径把每份 Q/K/V 转成 `[4,24,257,64]`；`MemEffAttention` 的 xFormers 路径则直接使用 `[4,257,24,64]`，见 `attention.py:69` 与 `attention.py:89`。
+不考虑随机丢弃时，$B=2$ 的 4 条 global 序列和 16 条 local 序列总长 $4\times257+16\times50=1828$，packing 后为 `[1,1828,1536]`。
+这不是一个 1828-token 图像：block-diagonal bias 包含 20 个隔离的 attention blocks。
+
+**为什么这么设计。** packing 减少不同长度张量分别启动 kernel 的开销，不允许 crop 之间偷看特征；它与 iBOT 的 head-capacity padding 完全不同。
+在不发生跨 crop attention 的条件下，attention 点积项按 $4\times257^2+16\times50^2$ 累加，而不是 $1828^2$。
+
+**关键超参。** 每头维度 64，dot-product scale 为 $1/\sqrt{64}=1/8$，LayerNorm epsilon 为 `1e-6`。
+主训练 uniform drop rate=0.4；`block.py:197` 对 global/local 两组分别取 `max(int(batch*(1-drop)),1)` 个样本，attention 与 FFN 各自重新抽子集。
+$B=2$ 时 global 4→2，local 16→9，残差回加倍率分别 2 与 $16/9$；单次残差实际 packed 长度变为 $2\times257+9\times50=964$。
+$B=1$ 时 global 2→1、local 8→4，残差倍率均为 2；整数取整使极小 batch 的实际保留比例不是精确 60%。
+
+**代码与论文的差异。** 论文 p.7 给连续比例 $(1-d)B$，实现有取整、至少保留一个样本以及独立子集抽样。
+普通 Tensor 的高效跳过分支要求 drop rate>0.1，nested list 分支只要>0 即采用子集，见 `block.py:96` 和 `block.py:274`。
+普通推理无 xFormers 时可退回 PyTorch SDPA；本训练链的 nested tensors 与 `SSLMetaArch` 明确要求 xFormers，不能由推理 fallback 推断训练也能直接运行。
+
+#### 12.9.5 FFN 与 SwiGLU hidden rounding
+
+**输入输出与内部张量流。** 普通 ViT-B MLP 是 `[B,T,768]→[B,T,3072]→[B,T,768]`，中间 GELU。
+ViT-g 的 block 先传 `hidden_features=int(1536*4)=6144`；`swiglu_ffn.py:66` 再做三分之二缩放和 8 对齐，实际门控中间宽度为 4096。
+`w12` 输出 `[B,T,8192]`，切成两份 4096，计算 `SiLU(x1)*x2`，最后 `w3` 回到 1536。
+
+$$h_0=\lfloor4D\rfloor,\qquad h=8\left\lceil\frac{\lfloor2h_0/3\rfloor}{8}\right\rceil,\qquad \mathrm{SwiGLU}(x)=W_3\bigl(\mathrm{SiLU}(W_1x+b_1)\odot(W_2x+b_2)\bigr)+b_3.$$
+
+**为什么这么设计。** SwiGLU 有两份输入投影加一份输出投影，矩阵权重约 $3Dh$；把名义 $4D$ 缩到约 $8D/3$，使其接近普通 MLP 的 $8D^2$ 参数预算。
+8 对齐是实现约束；不能把配置中的 `mlp_ratio=4` 直接解释为 SwiGLU 的真实 hidden=4D。
+
+**关键超参。** $D=1536$ 时 $6144\to4096$，权重 18874368、bias 9728，单个 SwiGLU FFN 总参数 18884096。
+从零训练 ViT-L 若取 $D=1024$，则 $4096\times2/3$ 先截断为 2730，再对齐到 **2736**，不是 2730、2731 或 4096。
+该 ViT-L FFN 权重为 $3\times1024\times2736=8404992$，bias 为 $2\times2736+1024=6496$。
+
+**代码与论文的差异。** Table 17（p.31）只标 MLP / SwiGLU，没有写 rounding；发布的 distilled ViT-B/L 仍用普通 MLP。
+`vision_transformer.py:127` 将 `swiglu` 与 `swiglufused` 都映射到 `SwiGLUFFNFused`；文件中后来出现的 `SwiGLUFFNAligned` 不是此 ViT-g 主训练路径。
+禁用 xFormers 时该类继承本地 `SwiGLUFFN` fallback，但 rounding 仍在子类构造函数执行，不会恢复为 6144。
+
+#### 12.9.6 两个 projection heads：维度相同不等于参数共享
+
+**输入输出与内部张量流。** $B=2$ 时 student DINO 输入 20 个 CLS，经 `1536→2048→2048→384` 和单位范数归一，再到 `[20,131072]`。
+iBOT 用 `1536→2048→2048→256`，示例 $U=204$ 时先产 `[204,131072]`，只把前 $M=144$ 行交给 patch loss。
+末端 weight-normalized Linear 没有 bias；前面三层 Linear 有 bias，bottleneck 后不再加 GELU，见 `dino_head.py:25` 与 `dino_head.py:44`。
+
+**为什么这么设计。** 小 bottleneck 控制巨大 prototype matrix 的参数量；L2 normalize 让分布主要由方向和原型权重决定。
+独立 heads 允许图像级与 patch 级任务形成不同划分，而 backbone 参数仍共享，两项梯度仍会在 backbone 上相互作用。
+
+**关键超参。** prototype 数均为 131072，hidden=2048，MLP 层数=3，DINO/iBOT bottleneck=384/256，`use_bn=false`。
+`DINOHead.forward` 对 fp16 使用 L2 epsilon=`1e-6`，其他 dtype 为 `1e-12`；末层 `weight_g` 初始化为 1，不等于永久冻结。
+训练入口用最后一层 LR=0 实现首 1250 steps 的冻结，之后恢复其学习率调度，见 `train.py:98`。
+
+**代码与论文的差异。** 论文 p.6 明确 untying heads，但这不表示所有 head 超参都相同；384/256 的非对称值来自实际合并配置。
+训练用 `dino_head` / `ibot_head` 与 backbone 的 `head=Identity` 是三种不同对象；不要把训练 prototype projector 当作 ImageNet 的 1000 类线性分类器。
+
+#### 12.9.7 分布式 Sinkhorn-Knopp：把轴、边际与通信写清楚
+
+**输入输出与内部张量流。** 对 rank $r$ 的 logits $Z^{(r)}\in\mathbb R^{n_r\times K}$，先 float32、除 teacher 温度并取 exp，然后转置成 $Q^{(r)}\in\mathbb R^{K\times n_r}$。
+源码注释中的 `K-by-B` 不能让人忘记：**第 0 轴是 prototype，第 1 轴是本卡 assignment**。
+DINO 的本卡 $n_r=2B$，全局 assignment 数 $N=2BW$；iBOT 的本卡 $n_r=M_r$，全局数 $N=\sum_rM_r$。
+输出再转回 `[n_r,K]`，是 teacher 的每个样本/patch 概率分布，不是 $K\times N$ 的整矩阵 gather。
+
+**为什么这么设计。** 从正矩阵出发交替归一，目标是使全局每个 prototype 占同样总质量、每个 assignment 占同样总质量。
+可将它理解为带熵正则的平衡软分配，而不是预测真实世界类别先验均匀；$K$ 个 prototypes 并没有人工类别名称。
+令 $A^{(r)}_{ki}=\exp(Z^{(r)}_{ik}/\tau_t)$，先用跨卡总和归一：
+
+$$Q^{(r)}\leftarrow A^{(r)}/\sum_{s,k,i}A^{(s)}_{ki}.$$
+
+每轮先计算 prototype 行和，再计算样本列和：
+
+$$a_k=\sum_s\sum_{i=1}^{n_s}Q^{(s)}_{ki},\qquad Q^{(r)}_{ki}\leftarrow Q^{(r)}_{ki}/(K a_k).$$
+
+$$b_i^{(r)}=\sum_{k=1}^{K}Q^{(r)}_{ki},\qquad Q^{(r)}_{ki}\leftarrow Q^{(r)}_{ki}/(N b_i^{(r)}).$$
+
+最后输出 $P^{(r)}=N(Q^{(r)})^\top$。每行 $P$ 和为 1；迭代充分收敛时全局每列 $P$ 和为 $N/K$。
+只有 3 次迭代时，最后一次列归一可能再次改变 prototype 边际，因此后者通常是近似成立，不能写成“严格双随机矩阵”。
+
+| 操作 | PyTorch 轴/shape | 是否跨卡 | 原因 |
+|---|---|---|---|
+| 初始化总质量 | `Q.sum()`，标量 | all-reduce SUM | 本卡只有全局矩阵的一部分列 |
+| prototype 边际 | `Q.sum(dim=1,keepdim=True)`，`[K,1]` | 每轮 all-reduce SUM | 沿样本轴汇总同一 prototype 的所有卡质量 |
+| 样本边际 | `Q.sum(dim=0,keepdim=True)`，`[1,n_r]` | 不通信 | 单一样本的全部 K 维已在同一卡 |
+| DINO 全局数量 | `Q.shape[1]*world_size` | 无额外 count 通信 | 假设各卡 global crop 数相同 |
+| iBOT 全局数量 | `n_masked_patches_tensor`，`[1]` | 额外 all-reduce SUM | mask 实现导致各卡实际 $M_r$ 可不同 |
+
+**关键超参与数值例子。** `dino_clstoken_loss.py:35` 和 `ibot_patch_loss.py:62` 均默认 3 轮；DINO 正常需 1 次总质量+3 次行和规约，iBOT 再多 1 次计数规约。
+以 $B=1,W=2,K=2$ 的玩具例子说明分布式必要性：rank0 的 exp 矩阵两列均为 `(9,1)`，rank1 两列均为 `(1,9)`。
+全局总质量 40、每个 prototype 行和 20；SK 后 rank0 两行输出均 `(0.9,0.1)`，rank1 均 `(0.1,0.9)`，全局两个 prototypes 各占总质量 2。
+如果错误地在每卡独立做平衡，两张卡都会把相同的本卡列强制变成 `(0.5,0.5)`，目标分布已改变，不只是性能慢一点。
+对 $B=2$、两卡 masked 数分别 144 与 128 的例子，iBOT 全局 $N=272$，绝不是 `144*2=288`，也不是图像 crop 总数 8。
+
+**代码与论文的差异。** 论文 p.6 只写 SK 3 轮，跨卡轴与不等长 masked count 必须由代码补足。
+iBOT 的 `dist.all_reduce(B)` 在 `ibot_patch_loss.py:68` **没有** `dist.is_initialized()` 保护；单卡进程也要正确初始化 process group，不能因 DINO loss 有 fallback 就推定两者相同。
+这一步原地修改传入的 count tensor；本地有效切片长度仍由 `mask_indices_list.shape[0]` 的 Python 整数取得，不能拿已规约的全局 count 切本地 logits。
+SK 不反向传播，student 仍用 prototype 轴 `dim=-1` 的 log-softmax；这里的 all-reduce 与后续 FSDP 梯度通信是两件事。
+代码先转 float32，但没有减最大 logit 或加入分母 clamp；极端温度/logit 仍可能产生 exp overflow 或零边际，不能宣称 float32 本身证明数值稳定。
+
+#### 12.9.8 Per-GPU KoLeo：不是另一种 prototype balancing
+
+**输入输出与内部张量流。** `koleo_loss.py:38` 接受 backbone CLS `[B,1536]`，沿 feature 轴 L2 normalize，再算 `[B,B]` 两两内积。
+对角填 -1 后沿邻居维取最大内积索引，再算每行与其最近邻的欧氏距离 `[B]`，最终得到标量负对数距离均值；下文以 $K_v$ 表示第 $v$ 个global crop的这个标量，不是prototype数量 $K$。
+它不读取 131072 维 logits，不读取 mask，也没有对 CLS 跨卡 all-gather；两个 global chunks 分开调用。
+
+**为什么这么设计。** 对单位向量，$\|x-y\|_2^2=2-2x^\top y$，所以最大内积等价于最近欧氏邻居。
+分开两个 views 避免把同一原图的两份增强当作必须推开的负邻居；不过重复图如果作为不同样本进入 batch，代码仍可能将其推开。
+SK 管的是 teacher assignment 的全局原型使用量；KoLeo 管的是 student embedding 的本卡连续邻域几何，作用空间、梯度与通信边界都不同。
+
+**关键超参与小 batch。** 权重=0.1，L2 normalize epsilon 与距离外的 epsilon 均为 `1e-8`，`PairwiseDistance(p=2,eps=1e-8)` 还有自己的稳定项。
+$B=2$ 时只有一对有效异图邻居；若两向量正交，距离约 $\sqrt2$，单 crop loss 约 $-\log\sqrt2=-0.3466$，负 loss 并不自动意味着错误。
+$B=1$ 时根本没有合法 $j\ne i$；当前 argmax 会落回唯一自身索引，得到由 epsilon 主导的值，而不是有效熵估计。
+即使 $W$ 很大，本卡 $B=1$ 仍不能被远端样本“救活”；梯度累积扩大优化 batch 也不会扩大单次 KoLeo 近邻集合。
+
+**代码与论文的差异。** 附录 B.1（p.29）是 first global crop；本提交反传项是 $0.1(K_1+K_2)$，而日志里的 `koleo_loss` 再除以 2。
+日志规约可跨卡平均标量，但这不等于 nearest-neighbor 搜索跨卡；把日志通信误认成 global KoLeo 会导致错误复现。
+`autocast(enabled=False)` 不自动把已传入的 fp16 tensor 转为 fp32；与 SK 显式 `.float()` 不同，应检查实际 tensor dtype，而不是只读 autocast 语句。
+
+#### 12.9.9 DINO / iBOT 的 reduction 与日志系数
+
+**输入输出与内部张量流。** `DINOLoss.forward` 对每个 student/teacher chunk 配对沿 K 求和，再在该 chunk 的样本维取 mean，最后累加所有配对。
+$L=8$ 个 local views 时 denominator 是 $2L+2=18$；global 两份被合并为一次长度 $2B$ 的 CE mean，所以额外乘 2 恢复为两个 crop 项。下式 $C(s,t)$ 表示同一对crop在本卡 $B$ 张原图上的平均交叉熵，$s_\ell$ 为local student输出，$s_{g1},s_{g2}$ 为global student输出。
+iBOT `forward_masked` 先得到每个有效 patch 的 log probability 加权和，再乘 `masks_weight`，最后除以 mask 矩阵行数 $G=2B$。
+
+$$\mathcal L_{\mathrm{DINO}}=\frac{\sum_{\ell=1}^{8}\sum_{v=1}^{2}C(s_{\ell},t_v)+C(s_{g1},t_{g2})+C(s_{g2},t_{g1})}{18}.$$
+
+$$\mathcal L_{\mathrm{iBOT}}=\frac1{2B}\sum_{c=1}^{2B}\frac1{\max(m_c,1)}\sum_{j\in\mathcal M_c}\left[-\sum_{k=1}^{K}p^t_{cjk}\log p^s_{cjk}\right].$$
+
+**为什么这么设计。** 第一式避免 local view 数增多时 loss 幅值无控制放大；第二式先按图平均，使同样“需预测的一张图”不因 mask 比例大就占优。
+未 mask 的 crop 在分母中仍存在、分子为零，所以 masked-sample fraction 会影响总体 iBOT 强度；它不是“只在有 mask 的样本里平均”。
+
+**关键超参与数字例子。** 对 `[64,80,0,0]` 的 $B=2$ 示例，若两个有 mask 图的 mean CE 为 2 和 4，则 iBOT 为 $(2+4)/4=1.5$。
+错误地对所有 144 个 mask 取均值会得到 $(64\times2+80\times4)/144\approx3.1111$；只按两张 masked 图平均则为 3，两者都不等于代码。
+$B=1$ 且一张 crop 的 mean CE=2 时，目标为 $2/2=1$；这只演示 iBOT reduction，不改变 KoLeo 对 B=1 的限制。
+主配置 DINO/iBOT 权重均为 1；`ssl_meta_arch.py:324` 的 `loss_scales=2` 与 `ibot_loss_scale=1/2` 抵消，不再额外翻倍反传的 iBOT。
+
+**代码与论文的差异。** 论文 Sec.4 给目标结构，没有完整列出这些平均因子；复刻时应同时对齐 shape 和 reduction。
+日志中 `ibot_loss=实际反传项/2`、`koleo_loss=实际反传项/2`，而 DINO 两项没有同样的再除二。
+令日志项为 $d_l,d_g,i,k$，本配置实际反传标量是 $d_l+d_g+2i+2k$，不是日志 `total_loss` 的简单 $d_l+d_g+i+k$。
+因此只用记录的 total_loss 比较不同实现，可能把显示缩放误认为训练目标变化。
+
+#### 12.9.10 Teacher、EMA 与 FSDP 生命周期
+
+**输入输出与内部张量流。** `models/__init__.py:14` 由同一个 `cfg.student.arch` 构造 teacher 和 student；student 有随机深度，teacher 默认无随机深度。
+`ssl_meta_arch.py:390` 在包装前把 student state 拷到 teacher；teacher 参数 `requires_grad=false`，`train()` 将 teacher 设为 eval。
+一次迭代顺序为 teacher target→student forward/backward→unscale/clip→optimizer step→teacher EMA，见 `train.py:253`。
+
+**为什么这么设计。** Teacher 不保存反向图，并在取得目标后 reshard，可减少同一步 student backward 的常驻内存。
+EMA 把快速变化的 student 平滑成时间集成目标；FSDP 则处理参数与优化器状态的分片，两者并不是同一种“平均”。
+
+**关键超参。** momentum 从 0.994 到 1，初始 $1/(1-0.994)\approx166.7$ steps 是固定 momentum 下的粗略记忆尺度，不是有限窗口长度。
+主合并配置选择 `SHARD_GRAD_OP`，代码也支持 `FULL_SHARD`；不能因为统称 FSDP 就说实际总是 FULL_SHARD。
+student backbone 的 param/reduce dtype 为 fp16/fp16，student 两个 heads 为 fp16/fp32，buffer dtype 为 fp32；teacher 无梯度归约需求。
+
+**代码与论文的差异。** 本 `SSLMetaArch` 是同构 EMA 自监督训练路径，不是论文 p.7 所述“冻结更大 ViT-g teacher、保留独立 student EMA”的完整异构蒸馏实现。
+仅将 `teacher.momentum_teacher` 设为 1 或关掉 mask，不能把这个构造器变成大教师蒸馏程序；当前 iBOT 初始化还断言 mask probability>0。
+后续蒸馏若没有单独检查入口与 checkpoint，不能写“已由此代码完整复现论文发布的 ViT-B”。
+
+#### 12.9.11 官方 HF / Hub 推理边界
+
+**输入输出与内部张量流。** HF `config.json:9` 给出 ViT-B hidden=768、layers=12、heads=12、patch=14、`image_size=518`。
+同时 `preprocessor_config.json:2` 实际配置短边 resize=256、center crop=224，RGB、1/255 rescale 与 mean/std normalize。
+这两份文件并不矛盾：前者确定位置参数基准网格，后者确定默认送入模型的像素尺寸。
+
+**为什么这么设计。** 可变位置插值使一个 518 基准 checkpoint 在 224 做低成本分类，也能在更高分辨率输出 dense tokens。
+官方 Hub 的普通 `forward()` 返回 `[B,768]`，想要 `[B,256,768]` 必须读 `forward_features`；HF 模型的返回对象不能与这个 Python 字典接口混用。
+
+**关键超参。** HF revision 固定为 `f9e44c814b77203eaa57a6bdbbd535f21ede1415`，API 的 `lastModified` 为 `2024-01-17T08:27:01.000Z`，它不是本轮下载时间。
+HF 还给 `use_swiglu_ffn=false`、GELU、`layer_norm_eps=1e-6`、dropout/drop_path=0、`torch_dtype=float32`；这些是发布模型配置，不是 ViT-g 主训练精度配方。
+两个小 JSON 实际保存于 `/tmp/dinov2-audit-20261113.XU5AQR/`，完整内容与 SHA-256 同时记入来源清单，未向 Vault 新增附件文件。
+
+**代码与论文的差异。** `hub/backbones.py:30` 默认 `pretrained=true`、strict state-dict load，但 `check_hash=false`；调用模型名本身不能证明下载 artifact 已做内容校验。
+本轮没有调用 Hub，也没有下载 `.pth`、`.bin`、`.safetensors`；HF JSON 与官方 PyTorch checkpoint 的逐 tensor 数值一致性未验证。
+`config.json` 写的 `transformers_version=4.31.0.dev0` 是配置生成线索，不是本机已安装或测试通过的版本声明。
+
+#### 12.9.12 LVD 数据治理是主模型上游，而非训练 YAML 的一层
+
+**输入输出与内部张量流。** 输入为精选 seed 数据和网页候选图像；上游编码器生成检索向量，经去重、近邻或聚类检索，产出训练图像集合。
+论文没有披露可据此唯一重建的逐图 ID/URL manifest；这些图像进入增强后，才产生前述 `[2B,3,224,224]` 张量。
+Table 15（p.30）的 `Retrieved` 与 `Final` 是两列，例如 Met 为 62860000→1000000，不能把 retrieved 全数算入142M。
+
+**为什么这么设计。** 少量任务相关 seeds 给出分布先验，自动检索扩大样本覆盖；cap 用来控制来源不平衡，而不是保证类别严格均匀。
+SK 平衡 prototypes 不会替代 dataset balancing：前者只改变训练目标的分配统计，后者改变模型真正看见的图像分布。
+
+**关键超参。** self-dedup 是64近邻、相似度>0.6；relative-dedup 阈值>0.45；cluster 数100000、关联种子>3、每来源最终最多1M。
+Sample retrieval 的 IN22k/GLDv2 为4倍、IN1k为32倍；不能把“typically N=4”写成所有来源统一4倍。
+
+**代码与论文的差异。** 本次核读的训练/模型代码不包含足以重建该数据闭环的全部上游材料；`dataset_path=ImageNet22k` 只是公开训练模板的数据入口。
+Table 18（p.32）把 CIFAR-10/100 标为 retrieval 用途，但 Table 15 未逐行给出其构成；记录这种披露差异，不能自行给总数再加2M。
+
+### 12.10 参数、MAC 与临时 logits 的计算账
+
+以下只统计明确可从层定义推导的项；一次乘加记为 **1 MAC**，若用乘与加各算一次的 FLOPs 口径，应约乘2。
+没有测量硬件吞吐、峰值显存、kernel workspace、反向保存量或 FSDP 通信开销。
+
+#### 12.10.1 两个训练 heads 不是小尾巴
+
+对输入 $D=1536$、hidden $H=2048$、bottleneck $c$、prototype $K=131072$：
+
+$$P_{\mathrm{head}}=DH+H^2+Hc+Kc+(2H+c)+K.$$
+
+前四项为矩阵权重，括号项为三层 MLP biases，最后的 $K$ 为 weight norm 的 `weight_g`；不能把有效权重和 `weight_v` 再重复加一份。
+
+| 分项 | DINO，c=384 | iBOT，c=256 |
+|---|---:|---:|
+| 第一层 `1536→2048` 权重 | 3145728 | 3145728 |
+| 第二层 `2048→2048` 权重 | 4194304 | 4194304 |
+| 第三层 `2048→c` 权重 | 786432 | 524288 |
+| prototype `c→131072` 权重 | 50331648 | 33554432 |
+| 三层 MLP bias | 4480 | 4352 |
+| weight norm 的 g | 131072 | 131072 |
+| **单 head 总参数** | **58593664** | **41554176** |
+
+一个 student 的两个 heads 合计 **100147840** 参数；teacher 再有同样一份，总共 **200295680**，尚未计 optimizer states 或 gradients。
+两份 student head 参数若按 fp32 单副本存储约382.03 MiB；FSDP 分片与计算期 fp16 副本决定真实设备占用，不能直接把这个数当峰值显存。
+把 iBOT bottleneck 错写成384，会使每个 iBOT head 高估 **17039488** 参数，也会错估最后一层乘法开销。
+
+#### 12.10.2 M 与 U 影响不同的成本
+
+在 $B=2,M=144,U=204$ 的例子里，iBOT 单次 head 会产生 $204\times131072$ 个 logits；仅按fp16算为 **51 MiB**。
+有效144行按相同口径是36 MiB，padding部分15 MiB；`.float()` 后若物化同样数量，则内存再乘2。
+切片通常是 view，不能仅因看到有效 shape `[144,K]` 就断言底层 `[204,K]` storage 立刻释放；具体生命周期本轮未测。
+$B=1,U=128$ 时单份 fp16 logits 也是32 MiB，而不是“只有一张图所以可忽略”。
+
+| 前向对象 | token 行数 | 仅线性矩阵乘 MAC |
+|---|---:|---:|
+| B=2 student DINO head | 20 | 1169162240 |
+| B=2 teacher DINO head | 4 | 233832448 |
+| B=2 student iBOT head | 204 | 8449425408 |
+| B=2 teacher iBOT head | 204 | 8449425408 |
+
+此表不含 GELU、normalize、weight norm 重参数化与 loss；但足以说明训练 head 不是免费附加项。
+M=144 时若理想地只处理有效行，iBOT 线性计算可少约29.41%；当前实现依然处理U，不能在计算账里冒称已省掉这部分。
+
+#### 12.10.3 Backbone 参数与 attention 的二次项
+
+无-register 发布 ViT-B/14 每 block 参数为 $12D^2+15D=7089408$，包括QKV/proj、两层MLP、两个LayerNorm及两组LayerScale。
+12层，加 patch projection、`[1,1370,768]` positional embedding、CLS/mask token 和末端norm，静态合计 **86580480** 参数。
+这个数字与约86M的发布规模相符；不是下载权重后调用 `numel()` 的实测结果。
+
+$$\mathrm{MAC}_{\mathrm{block,MLP}}\approx12TD^2+2T^2D.$$
+
+对ViT-B，224的 $T=257$ 每层约1.9205G MAC、12层约23.0456G；518的 $T=1370$ 每层约12.5796G、12层约150.9555G。
+这些是blocks主体，不含patch projection和若干逐元素算子；总量增长约6.55倍，不是把attention score的28.4倍直接套到全网络。
+若显式存标准attention score，B=1、A=12时，224每层约1.512 MiB(fp16)，518约42.959 MiB；B=2再翻倍。
+ViT-g在518、B=1、A=24时同一矩阵约85.918 MiB；memory-efficient attention避免常驻完整矩阵，但不消除其数学上的二次点积工作。
+对 g 的SwiGLU，应把FFN项写成 $3TDh$，其中 $h=4096$；不能当作两矩阵、hidden=6144的普通MLP来推导每层参数。
+
+### 12.11 实验协议对账与方法失败诊断
+
+#### 12.11.1 关键表格：同名指标也要带 checkpoint 和 probe
+
+本轮通过 `workbuddy-pdf -f md` 阅读整篇32页（含参考文献与附录A/B/C），再用 `-f png --dpi 150` 查看关键表页。
+原有六图保留不变，并实际用 ViewImage 抽查现有Figure3，数据池、Embedding/Deduplication/Retrieval箭头与caption完整清晰。
+
+| 原文位置 | 本轮核查结论 | 不允许的混读 |
+|---|---|---|
+| Table1，p.8 | 累积配方基于ViT-L/IN22k；SK前后81.7/84.7不变 | 不能声称SK单项显著涨点，或把84.5当g最终值 |
+| Table2，p.8 | Uncurated ADE=48.5 **高于** LVD=47.7，差0.8 mIoU | 不看论文加粗就断定LVD每列最好；此表无高分辨率适配 |
+| Table3a，p.9 | KoLeo：Oxford55.6→63.9，+8.3 mAP；ADE47.2→47.1 | “检索几何改善”不等于所有dense任务改善 |
+| Table3b，p.9 | MIM：ADE44.2→47.1，+2.9；Oxford64.3→63.9 | 不能把iBOT描述为检索提升的主要证据 |
+| Figure5，p.10 | 8类任务汇总中只有一列Segm；Depth以teacher=1显示相对值 | 73.3不是“8个分割任务的均值”，1.08不是米制RMSE |
+| Figure6，p.10 | ViT-L/16、IN1k、224→416的10k步消融 | 不等于完整ViT-g/14、LVD、518的单独对照实验 |
+| Table4/5，p.12 | g linear=86.5，224微调=88.5；448 linear=86.7、微调=88.9 | 不能把微调数字归到frozen-linear |
+| Table6/7，p.13 | g Im-C=28.2越低越好；SSv2 g=38.3，iBOT=38.7 | 优于OpenCLIP35.8不等于SSv2优于所有SSL |
+| Table8/9，p.14 | transfer用logistic regression；检索是非参数cosine排序 | L在Oxford-H=54.0高于g=52.3，scale不是逐项单调 |
+| Table10，p.15 | g ADE lin=49.0、+ms=53.0，adapter+Mask2Former=60.2 | 三个数需要不同probe/分辨率/训练成本标签 |
+| Table11，p.16 | NYUd/KITTI/SUN三组全部是RMSE；g DPT为0.279/2.11/0.338 | 不能与Depth Anything的AbsRel直接排优劣 |
+| Table15/18，pp.30/32 | SUN-RGBD参与retrieval，iNat/Places未参与 | depth zero-shot指没在SUN训练深度头，不等于预训练域从未接触 |
+| Table16/17，p.31 | LR缩放可对齐；ViT-B blocks印18但代码/HF为12 | 不能隐去论文原表18，也不能据此构造18层发布B模型 |
+
+深度 `lin.4` 与分割 `+ms` 的“四层”尤其容易弄错。
+分割取最后四层；深度p.16指定S/B层 `{3,6,9,12}`、L层 `{5,12,18,24}`、g层 `{10,20,30,40}`，这些是论文的一基计数。
+官方 `get_intermediate_layers` 若传列表则匹配零基block索引；因此g深度对应 `[9,19,29,39]`，不等于传 `n=4` 后取最后四层。
+深度lin.1还把CLS拼到每个patch上并上采样4倍，再预测256个深度bins；它不是与分割完全同构的单层类别头。
+
+#### 12.11.2 从失败现象追到可检验假设
+
+以下为基于论文消融与代码结构的**诊断建议**，不是本轮实际训练观察；先排除protocol错配，再讨论模型能力不足。
+
+| 失败现象 | 首先核查什么 | 对应机制与边界 |
+|---|---|---|
+| backbone成功但mask loss乱跳 | crop-major顺序、patch flatten索引、teacher patch是否误反转 | CLS交换只为DINO，iBOT必须同几何位置 |
+| iBOT换batch后loss尺度翻倍 | 每图 $1/m_c$、最后除 $2B$、日志是否又除2 | 用总M取mean不是当前目标 |
+| masked数量各卡不同就不稳定 | iBOT全局N是否all-reduce实际M、是否把U算进SK | padding rows不是真实patch assignments |
+| SK输出全零/NaN | logits与teacher温度、exp后有限值、全局sum/row边际 | float32仍会溢出；仅看student CE不足以定位 |
+| 扩GPU数量后KoLeo没变好 | 本卡B是否变小、是否误以为梯度累积提供更多近邻 | per-GPU几何估计不随global batch自动增强 |
+| B=1的KoLeo异常大 | 是否已无合法异图邻居 | 不是简单把eps调大就恢复了目标含义 |
+| iBOT OOM但M看起来很小 | U×K输出、fp32转换、切片view、独立teacher/student缓冲 | 真实峰值不由有效shape单独决定 |
+| 分类好、ADE掉点 | 有无MIM、读取patch层、分辨率、lin或+ms | Table3b支持局部目标的重要性，不保证每域都有同等收益 |
+| 检索特征挤团 | CLS是否L2 normalize、近重复数据、本卡近邻分布、KoLeo权重 | Table3a检索涨8.3，不能只看ImageNet判断邻域质量 |
+| 增分辨率后预测变差 | 是否做过高分辨率适配、位置插值offset与预处理 | Figure6说明train-test分辨率错配，不支持无限增加尺寸 |
+| 小物体/细边界缺失 | 14像素patch量化、下游头上采样方式、输入crop是否已切掉对象 | 特征语义强不等于亚patch定位精确 |
+| 重复纹理/左右对称部件错配 | 是否只有特征相似度、是否加入可见性与几何验证 | DINOv2没有相机约束；语义近不保证几何同一点 |
+| 开放词汇分类无法直接工作 | 是否错误期待原始DINOv2提供text encoder | 必须额外对齐；dino.txt是后续扩展 |
+| 论文数字与checkpoint不一致 | 无-reg/reg4、B/L/g、distilled、probe、resolution、数据split | 固定commit并不自动固定所有评测条件 |
+
+对于PCA特征图，主成分的符号和颜色基底本身可翻转；跨图分别拟合PCA后颜色不同，不一定是语义特征漂移。
+应先用共同PCA基底、相同前景筛选与归一化比较，再排查模型；不能直接把RGB可视化色差当作feature distance。
+在机器人/世界模型中，小位移或接触变化可能被语义不变性压弱，应独立测控制敏感度；本轮仅保留已有DINO-WM关联，不把它当DINOv2论文中的动作实验。
+
+### 12.12 三代内链与本轮证据边界
+
+- 前代入口：[[DINO - 自监督视觉Transformer的涌现性质]]，用于理解跨视图CLS自蒸馏的起点。
+- 本代入口：[[DINOv2 - 无监督鲁棒视觉特征]]，本轮只修改这一篇及其来源清单。
+- 后代入口：[[DINOv3 - 大规模自监督视觉基础模型]]，用于继续阅读；本轮没有重读或修改该笔记，不能将后代实现反写为v2方法。
+
+已完成的是官方源码静态核读、已存PDF全文与附录阅读、关键页面图像复核、HF小配置下载、纯算术参数/shape核对。
+未完成也未声称完成的是checkpoint tensor验参、GPU kernel执行、训练复现、benchmark重跑、HF与PyTorch逐元素输出对齐。
+HF配置是公开无门槛的小文件；未提交授权申请、未下载大权重或训练图像，亦未安装软件、运行仓库代码。
+临时repo、JSON及32页渲染图均留在 `/tmp`，原有PDF与六图未改动；Vault内只编辑既有两份Markdown，未动Paper-Index或其他笔记。
 
 ---
 
