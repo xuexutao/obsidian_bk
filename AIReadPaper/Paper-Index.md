@@ -331,6 +331,7 @@
 | 2026-09-04 | LingbotWorld：动作可控交互世界模型 | LingbotWorld: Interactive World Modeling via Action-Controlled Video Generation | 以 Wan2.2-14B 为起点，通过 28B 双专家 MoE、5→60 秒课程、Plücker/AdaLN 动作注入以及 Diffusion Forcing→Self-Forcing 蒸馏构建分钟级交互世界；480p Fast 模型达到 16 FPS、首段延迟低于 1 秒，但仍依赖企业级多 GPU且数据与消融披露不足。★★★★☆ | [arXiv](https://arxiv.org/abs/2601.20540) | [[LingbotWorld - 动作可控交互世界模型]] |
 | 2026-09-04 | Matrix-Game 3.0：长时记忆实时交互世界模型 | Matrix-Game 3.0: Real-Time and Streaming Interactive World Model with Long-Horizon Memory | 以 error buffer 学习自纠正、相机视锥检索长期记忆、统一注意力和多 segment DMD 对齐真实流式推理，并用 INT8、轻量 VAE、GPU 检索与 8+1 GPU 流水线达到 720p@40 FPS；系统工程完整，但长时一致性和动作准确性仍主要依赖定性证据。★★★★☆ | [arXiv](https://arxiv.org/abs/2604.08995) | [[Matrix-Game 3.0 - 长时记忆实时交互世界模型]] |
 | 2026-10-24 | AnyGoal：世界模型在专家轨迹之外的组合泛化 | AnyGoal: On World Model Generalization Beyond Expert Rollouts | 提出组合泛化视角评估世界模型：通过目标偏移（goal-shift）构造熟悉因子新组合的测试任务，发现当前 JEPA/生成式世界模型在组合重组下广泛失败，接触丰富任务尤甚；失败源于动力学预测与表示学习双重瓶颈，理论分析指出局部机制覆盖而非全局覆盖才是组合泛化的关键。★★★★☆ | [arXiv](https://arxiv.org/abs/2610.26844) | [[AnyGoal - 世界模型组合泛化基准]] |
+| 2026-11-18 | WorldPlay2：实时交互世界模型的控制与长时域扩展 | WorldPlay2: Extending Real-Time Interactive World Models in Control and Horizon | 待完成 | [arXiv](https://arxiv.org/abs/2609.35560) | [[WorldPlay2 - 实时交互世界模型的控制与长时域扩展]] |
 
 ## VLA
 
