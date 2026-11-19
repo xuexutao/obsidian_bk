@@ -1,0 +1,44 @@
+# Sources
+
+| 本地文件 | 材料类型 | 原始来源 | 论文位置 | 获取日期 | 用途 |
+|---|---|---|---|---|---|
+| `sources/paper.pdf` | 官方论文 PDF | https://arxiv.org/pdf/2611.04916v1 | 全文，38 页 | 2026-11-19 | 精读主来源 |
+| `figures/01-understanding-chain.png` | 论文图 | https://arxiv.org/pdf/2611.04916v1 | Figure 1, p.1 | 2026-11-19 | 理解栈总览 |
+| `figures/02-kling-mllm-architecture.png` | 论文图 | https://arxiv.org/pdf/2611.04916v1 | Figure 2, p.5 | 2026-11-19 | Kling-MLLM 架构与 token 序列化 |
+| `figures/03-caption-semantic-contract.png` | 论文图 | https://arxiv.org/pdf/2611.04916v1 | Figure 3, p.11 | 2026-11-19 | 生成导向 caption 的语义合同 |
+| `figures/04-reference-grounded-captioning.png` | 论文图 | https://arxiv.org/pdf/2611.04916v1 | Figure 4, p.15 | 2026-11-19 | RGC 的作用域、残余事实与 authority |
+| `figures/05-prompt-enhancement.png` | 论文图 | https://arxiv.org/pdf/2611.04916v1 | Figure 5, p.20 | 2026-11-19 | Basic/Agentic PE 流程 |
+| `figures/06-reward-model-training.png` | 论文图 | https://arxiv.org/pdf/2611.04916v1 | Figure 7, p.29 | 2026-11-19 | GRM/DRM 三阶段训练 |
+| `figures/07-captioning-benchmarks.png` | 论文表格 | https://arxiv.org/pdf/2611.04916v1 | Table 8, p.14 | 2026-11-19 | Captioner 实验 |
+| `figures/08-pe-ablation.png` | 论文表格 | https://arxiv.org/pdf/2611.04916v1 | Table 13, p.23 | 2026-11-19 | PE 累积消融 |
+| `figures/09-text-encoder-ablation.png` | 论文表格 | https://arxiv.org/pdf/2611.04916v1 | Table 14, p.27 | 2026-11-19 | TE 人类偏好消融 |
+| `figures/10-reward-model-results.png` | 论文表格 | https://arxiv.org/pdf/2611.04916v1 | Tables 17–18, p.31 | 2026-11-19 | RM 内部与公开评测；核查正文与表格矛盾 |
+
+## 官方页面
+
+- arXiv 摘要页：https://arxiv.org/abs/2611.04916v1
+- arXiv HTML：https://arxiv.org/html/2611.04916v1
+- DOI：https://doi.org/10.48550/arXiv.2611.04916
+- 官方 GitHub 组织：https://github.com/KlingAIResearch
+- 官方 Hugging Face 组织：https://huggingface.co/KlingTeam
+- Hugging Face 论文页：https://huggingface.co/papers/2611.04916
+- Papers with Code 论文页：https://paperswithcode.com/paper/behind-video-generation-observations-and
+
+## 代码、权重与 Supplementary 核查
+
+结论：**截至 2026-11-19，本文未开源，且未见 coming-soon 承诺。**
+
+核查范围与结果：
+
+1. 论文 PDF、arXiv 摘要页和 HTML 正文未提供官方项目页、GitHub、Hugging Face 模型/数据、代码或 Supplementary 链接。
+2. arXiv ancillary 页面显示 `There are no ancillary files`。
+3. GitHub 官方组织 `KlingAIResearch` 未发现与论文标题、arXiv ID、`Kling-MLLM`、`Kling-Captioner` 或 `Kling-RGC` 对应仓库；精确 repository search 均为 0。
+4. Hugging Face 官方组织和论文页未挂载本文模型；模型 API 精确检索 `Kling-MLLM` 与 `2611.04916` 均返回空数组。
+5. Papers with Code 仅有论文条目，没有 Code 或 Official implementation。
+6. 论文参考文献中的 Intern-Decision（https://huggingface.co/collections/internlm/intern-decision）提供其自身的模型权重、训练与推理代码，但只是本文 DRM readout 所借鉴的外部方法，不是本文官方实现。
+
+因此本笔记没有代码 commit、官方 config 或源码级张量流。未来如官方开放，应补查 processor 时间戳协议、TE multi-layer fusion、PE verifier/RL、GRM evidence tube、DRM prefix placeholder readout 与 symmetry calibration。
+
+## 图片提取说明
+
+所有图片均由官方 `paper.pdf` 对完整图表区域按 300 DPI 裁剪，保留 Figure/Table 标题与主要图注；未使用 PDF 内嵌的零散位图碎片。裁剪后的图片已逐张预览，未发现结构、图例或主要数据被截断。
