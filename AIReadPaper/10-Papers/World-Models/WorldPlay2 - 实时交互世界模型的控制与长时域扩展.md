@@ -49,7 +49,7 @@ WorldPlay2 的关键不是单独做了“更多控制”或“更长记忆”，
 
 ![](assets/WorldPlay2%20-%20实时交互世界模型的控制与长时域扩展/figures/01-teaser.png)
 
-> **图 1：WorldPlay2 的目标能力。** 上部展示导航与点火/灭火等语义事件，中部展示对同一角色的多轮命令，下部长达 1,277 帧的导航序列展示重访一致性。这里真正要验证的是“控制、叙事和长时记忆是否能共存”，而非单帧画质。
+> **图 1：WorldPlay2 的目标能力。** 上部展示导航与点火/灭火等语义事件，中部展示对同一角色的多轮命令，下部长达 1,277 帧的导航序列展示重访一致性。这里真正要验证的是“控制、叙事和长时记忆是否能共存”，而非单帧画质。  
 > 来源：论文 Figure 1，PDF p.1，<https://arxiv.org/pdf/2609.35560>（获取：2026-11-18）。
 
 ### 1.2 异质控制为什么难统一
@@ -84,19 +84,19 @@ WorldPlay2 的核心问题因此是：**能否让 memory 足够紧凑，以便 t
 
 论文将模型写成：
 
-$$N_\theta(x_t\mid x_{<t},A_{\leq t}),$$
+$N_\theta(x_t\mid x_{<t},A_{\leq t}),$
 
 其中 $x_t\in\mathbb R^{T\times H\times W}$ 是当前要生成的视频 latent chunk，$x_{<t}$ 是已经生成的历史，$A_t=\{a_t,d_t\}$ 同时包含逐帧动作 $a_t$ 与结构化语义 $d_t$。实际开源配置中，每个 Fast/AR chunk 为 4 个 latent frames；Wan VAE 的时间步幅为 4，因此连续 latent 最终对应约 4 倍的视频帧时间分辨率。
 
 ### 2.2 输入接口
 
-| 输入 | 含义 | 代码中的实际形式 |
-|---|---|---|
-| 初始图像 | 世界外观与第一帧状态 | RGB 图像缩放到 448×832，编码为 I2V 条件 latent |
-| 连续动作 | 相机 pitch / yaw | 每个 latent 一行的 float |
-| 离散动作 | 前后、横移、FPS/TPS、跳跃 | forward、lateral、perspective、space 四维离散量 |
-| 结构化语义 | scene、character、event | 以固定模板写入 prompt，经 UMT5-XXL 编码 |
-| 历史 | 已生成 HR latent、LR latent、首帧 sink 与最近 temporal anchor | 由 history compressor 转成 memory token / KV cache |
+| 输入    | 含义                                                  | 代码中的实际形式                                        |
+| ----- | --------------------------------------------------- | ----------------------------------------------- |
+| 初始图像  | 世界外观与第一帧状态                                          | RGB 图像缩放到 448×832，编码为 I2V 条件 latent             |
+| 连续动作  | 相机 pitch / yaw                                      | 每个 latent 一行的 float                             |
+| 离散动作  | 前后、横移、FPS/TPS、跳跃                                    | forward、lateral、perspective、space 四维离散量         |
+| 结构化语义 | scene、character、event                               | 以固定模板写入 prompt，经 UMT5-XXL 编码                    |
+| 历史    | 已生成 HR latent、LR latent、首帧 sink 与最近 temporal anchor | 由 history compressor 转成 memory token / KV cache |
 
 开源输入 JSON 用 `action-duration` 和 `prompt-duration` 调度。动作与 prompt 总时长必须一致，语义切换边界必须对齐 `chunk_length`；Fast/AR 为 4，BI 为 32。第一 latent 固定静止，因此动作解析时首段会少复制一行，再由静止状态补齐。
 
@@ -114,7 +114,7 @@ $$N_\theta(x_t\mid x_{<t},A_{\leq t}),$$
 
 ![](assets/WorldPlay2%20-%20实时交互世界模型的控制与长时域扩展/figures/02-method-overview.png)
 
-> **图 2：WorldPlay2 总体框架。** 左侧将控制拆成 frame-aligned action 与 scene / character / event；右侧每生成一个 chunk，history compressor 把过去变成 sink + compressed + temporal 三类 token，再条件化下一次自回归生成。
+> **图 2：WorldPlay2 总体框架。** 左侧将控制拆成 frame-aligned action 与 scene / character / event；右侧每生成一个 chunk，history compressor 把过去变成 sink + compressed + temporal 三类 token，再条件化下一次自回归生成。  
 > 来源：论文 Figure 2，PDF p.4，<https://arxiv.org/pdf/2609.35560>（获取：2026-11-18）。
 
 WorldPlay2 以 Wan2.2 I2V-A14B 为底座，沿噪声区间拆成 high-noise 与 low-noise 两个专家。单个 chunk 的过程是：
@@ -132,15 +132,15 @@ WorldPlay2 以 Wan2.2 I2V-A14B 为底座，沿噪声区间拆成 high-noise 与 
 
 低层动作向量可写为：
 
-$$a_t=[\mathrm{pitch},\mathrm{yaw},\mathrm{forward},\mathrm{lateral},\mathrm{perspective},\mathrm{jump}].$$
+$a_t=[\mathrm{pitch},\mathrm{yaw},\mathrm{forward},\mathrm{lateral},\mathrm{perspective},\mathrm{jump}].$
 
 连续的 pitch/yaw 经过 MLP $E(\cdot)$，其余离散维度查 embedding，最后求和：
 
-$$e_t=E(a_t^{\mathrm{continuous}})+e[a_t^{\mathrm{discrete}}].$$
+$e_t=E(a_t^{\mathrm{continuous}})+e[a_t^{\mathrm{discrete}}].$
 
 动作与同一时间位置的视觉 token 对齐，并在每个 Transformer block 的 FFN 前注入：
 
-$$\tilde h_t=h_t+F([h_t\oplus e_t]),$$
+$\tilde h_t=h_t+F([h_t\oplus e_t]),$
 
 其中 $F$ 是 auxiliary MLP，$\oplus$ 是通道拼接。开源代码中 action embedding 的宽度等于 DiT hidden size 5,120；连续分支为 `2→256→1024→5120`，离散分支是两个 3-entry embedding 和两个 2-entry embedding。每层用 `10240→5120→5120` 的 zero-init MLP 注入，因此开始训练时不会破坏基座模型。
 
@@ -148,7 +148,7 @@ $$\tilde h_t=h_t+F([h_t\oplus e_t]),$$
 
 高层语义被显式拆成：
 
-$$d_t=(d_{\mathrm{scene}},d_{\mathrm{character}},d_{\mathrm{event}}).$$
+$d_t=(d_{\mathrm{scene}},d_{\mathrm{character}},d_{\mathrm{event}}).$
 
 - `scene`：地形、物体、空间布局、光照与视觉风格，只描述相对稳定的世界外观；
 - `character`：第三人称可见主体的身份、体型、表面样式与装备，FPS 时为 `None`；
@@ -164,7 +164,7 @@ $$d_t=(d_{\mathrm{scene}},d_{\mathrm{character}},d_{\mathrm{event}}).$$
 
 历史记忆写成：
 
-$$m_{<t}=[x_{\mathrm{sink}};x_{\mathrm{cmp}}=C_\phi(x_{<t},x^{\mathrm{lr}}_{<t});x_{\mathrm{tmp}}].$$
+$m_{<t}=[x_{\mathrm{sink}};x_{\mathrm{cmp}}=C_\phi(x_{<t},x^{\mathrm{lr}}_{<t});x_{\mathrm{tmp}}].$
 
 - **sink token**：保留开头的一小段高分辨率历史，提供稳定外观锚点；开源推荐配置为 1 个 HR latent。
 - **compressed token**：对完整 HR 历史做因果 3D 卷积压缩，同时把低分辨率、低帧率历史经 DiT patchifier 编码，两支相加。
@@ -174,7 +174,7 @@ $$m_{<t}=[x_{\mathrm{sink}};x_{\mathrm{cmp}}=C_\phi(x_{<t},x^{\mathrm{lr}}_{<t})
 
 LR 分支相对 HR 历史做时间 $l=2$、空间 $s=4$ 的下采样；HR residual 分支的因果 compressor 进一步把 HR 特征降到与 LR patch token 相同的网格。历史主干 token 数因此约缩短：
 
-$$\frac{L_{\mathrm{full}}}{L_{\mathrm{cmp}}}\approx l\cdot s^2=2\times4^2=32.$$
+$\frac{L_{\mathrm{full}}}{L_{\mathrm{cmp}}}\approx l\cdot s^2=2\times4^2=32.$
 
 以开源 Fast 配置 448×832 为例，VAE latent 为 $56\times104$，一个 4-latent HR chunk 在 patch $(1,2,2)$ 后有 $4\times28\times52=5,824$ token；同一 chunk 写入压缩历史时只有 $2\times7\times13=182$ token，正好是 32 倍缩减。首帧 sink 和最近 temporal anchor 各有 1,456 token，它们是固定局部锚点；长期增长部分只有每 chunk 182 token。
 
@@ -182,7 +182,7 @@ $$\frac{L_{\mathrm{full}}}{L_{\mathrm{cmp}}}\approx l\cdot s^2=2\times4^2=32.$$
 
 WorldPlay2 最重要的设计是让 autoregressive student 与 bidirectional teacher 共用同一种压缩记忆。对 student，memory 减轻长 rollout 的上下文成本；对 teacher，长 rollout 可切成 $B$ 个局部 clip，每个 clip 仅看紧凑的过去：
 
-$$s_{\mathrm{fake/real}}=v(x^\sigma_{[iL:(i+1)L]},\sigma,m_{<iL},A_{\leq(i+1)L}).$$
+$s_{\mathrm{fake/real}}=v(x^\sigma_{[iL:(i+1)L]},\sigma,m_{<iL},A_{\leq(i+1)L}).$
 
 这样 teacher 不必把 320 latent 的 rollout 一次放进 full-context attention。论文报告 full-context teacher 每 iteration 需 261 秒，而压缩 memory 路径为 167 秒；full-context 扩到 320 latent 会 OOM，压缩版本仍可训练。
 
@@ -194,14 +194,16 @@ $$s_{\mathrm{fake/real}}=v(x^\sigma_{[iL:(i+1)L]},\sigma,m_{<iL},A_{\leq(i+1)L})
 
 ![](assets/WorldPlay2%20-%20实时交互世界模型的控制与长时域扩展/figures/03-stable-forcing.png)
 
-> **图 4：Stable Forcing。** few-step student 对每个 chunk 真正跑完全部 4 步，保证长 rollout 尽可能处于可用分布；每个 chunk 只缓存一个随机中间状态，teacher 按 clip 计算 real/fake score，最后重放这些状态回传梯度。
+> **图 4：Stable Forcing。** few-step student 对每个 chunk 真正跑完全部 4 步，保证长 rollout 尽可能处于可用分布；每个 chunk 只缓存一个随机中间状态，teacher 按 clip 计算 real/fake score，最后重放这些状态回传梯度。  
 > 来源：论文 Figure 4，PDF p.6，<https://arxiv.org/pdf/2609.35560>（获取：2026-11-18）。
 
 #### 3.4.1 Few-step initialization
 
 直接从 many-step AR 模型做长时域 distribution matching，初始学生在 4-step 下往往已经很差。作者先把 PDD 扩展到 memory-augmented AR student：把噪声轨迹离散成 $K$ 个 block，每个 block 含多个子区间，parallel decoder 在一次前向中预测相邻区间的平均速度。其训练目标为：
 
-$$\mathcal L_{\mathrm{PDD}}=\mathbb E_{k\in[0,C-1]}\left\|u_k-\operatorname{sg}\left(N_\theta(x_t^{\sigma_k^i},\sigma_k^i,m_{<t},A_{\leq t})\right)\right\|_2^2.$$
+|                                                                                                                                                                  |   |   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | - | - |
+| $\mathcal L_{\mathrm{PDD}}=\mathbb E_{k\in[0,C-1]}\left\|u_k-\operatorname{sg}\left(N_\theta(x_t^{\sigma_k^i},\sigma_k^i,m_{<t},A_{\leq t})\right)\right\|_2^2.$ |   |   |
 
 开源 Fast scheduler 把 128 个噪声 interval 分成 high-noise 两块与 low-noise 两块，每块一次模型前向，总计 4 NFE。先得到“至少会生成”的 4-step 学生，再做 DMD，能显著降低长 rollout 初期的分布错位。
 
@@ -235,22 +237,23 @@ BI 阶段每个训练样本含 32 target latents + memory；AR 阶段含 16 targ
 
 ### 4.1 数据构成
 
-| 类型 | 子类 / 来源 | clips | 占比 |
-|---|---|---:|---:|
-| 空间导航 | SpatialVID | 30K | 4.22% |
-| 空间导航 | Sekai | 20K | 2.81% |
-| 空间导航 | UE loop-closure rendering | 50K | 7.04% |
-| 空间导航 | ABot-World | 30K | 4.22% |
-| 空间导航 | Gameplay Recording | 570K | 80.28% |
-| 交互事件 | Complex Interaction | 5K | 0.70% |
-| 交互事件 | Environmental Transition | 3K | 0.42% |
-| 交互事件 | Object Addition / Removal | 2K | 0.28% |
+| 类型   | 子类 / 来源                   | clips |     占比 |
+| ---- | ------------------------- | ----: | -----: |
+| 空间导航 | SpatialVID                |   30K |  4.22% |
+| 空间导航 | Sekai                     |   20K |  2.81% |
+| 空间导航 | UE loop-closure rendering |   50K |  7.04% |
+| 空间导航 | ABot-World                |   30K |  4.22% |
+| 空间导航 | Gameplay Recording        |  570K | 80.28% |
+| 交互事件 | Complex Interaction       |    5K |  0.70% |
+| 交互事件 | Environmental Transition  |    3K |  0.42% |
+| 交互事件 | Object Addition / Removal |    2K |  0.28% |
 
 总量约 710K clips，其中 80.28% 来自 gameplay recording，交互事件数据仅约 1.4%。作者认为预训练模型已经具备较强 instruction following，只需少量事件数据即可“解锁”控制；这在实验中得到支持，但也意味着模型对真实世界复杂物理的覆盖仍主要依赖基座先验，而不是专门事件数据。
 
 ### 4.2 Loop-closure 数据
 
 UE 渲染轨迹被设计成严格自对称：前半程执行 1–5 秒随机导航动作，后半程精确反转动作序列。该数据直接针对“离开后返回”的几何一致性，而非普通视频质量。它与 RevisitBench 的评测协议一致，因此需注意可能存在训练目标与测试结构高度同构的问题；论文使用 held-out 场景和自收集验证集缓解，但不能完全排除 benchmark-specific bias。
+
 
 ### 4.3 结构化 caption
 
@@ -495,6 +498,7 @@ WorldPlay2 最有价值的创新是**把 memory 的表示形式变成 distillati
 | 13 | 首次 memory context | sink + cmp + tmp | `[1,3094,5120]` | $1456+182+1456$ |
 | 14 | DiT block | token + action + text | `[1,L,5120]` | 40 层、40 heads、head dim 128 |
 | 15 | 输出 latent chunk | unpatchify | `[16,4,56,104]` | 送入流式 VAE 或下一历史 |
+
 
 在**离线主 CLI** 中，第 $n$ 个已完成 chunk 之后，长期 compressed 部分为 $182n$ token；sink 与最新 tmp 合计固定 2,912 token，因此 context 约为 $2912+182n$。这解释了为何它比全历史 HR token 的 $5824n$ 小很多，但并非固定大小。
 
