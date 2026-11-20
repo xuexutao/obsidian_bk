@@ -103,6 +103,9 @@ SLAT理解：叫做结构化潜在表示，主要是在稀疏的3D网格上定�
 CUDA
 线程 < block < grid
 一个block最多可以分配1024个thread，但一般分配256个thread，最好是32的倍数
+开二维的时候一般开 16 x 16 刚好256个thread。32x32 刚好直接到1024，z方向小于等于64
 threadIdx.x 表示的block中的 thread 的id
 blockIdx.x 表示的是 grid 中的 block 的id，同一个 block 中的thread的blockIdx.x 相同呢
 blockDim.x 表示每个 block 中有多少个 thread
+
+grid的z方向可以开二十多亿、xy都可以开65535个block
