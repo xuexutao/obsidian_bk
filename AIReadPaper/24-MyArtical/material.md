@@ -99,3 +99,10 @@ SLAT理解：叫做结构化潜在表示，主要是在稀疏的3D网格上定�
 
 对于onlien重建
 之前是KVcache缓存之前所有信息，但是会发现这个kvcache保留的信息有某种结构化的时空稀疏性。不是所有都同等重要的。有些信息在时间维度上非常重要，比如第一帧的全局参考信息、或者某些标志性的信息需要被长期记住。空间上很多临近3D位置的信息是高度冗余的可以被压缩。
+
+CUDA
+线程 < block < grid
+一个block最多可以分配1024个thread，但一般分配256个thread，最好是32的倍数
+threadIdx.x 表示的block中的 thread 的id
+blockIdx.x 表示的是 grid 中的 block 的id，同一个 block 中的thread的blockIdx.x 相同呢
+blockDim.x 表示每个 block 中有多少个 thread
