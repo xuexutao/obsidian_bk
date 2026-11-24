@@ -1,0 +1,66 @@
+{
+ "generator": "hy_nomas",
+ "mode": "collision",
+ "head_name": "L33",
+ "tapped_blocks": [
+  33
+ ],
+ "state": "step0",
+ "token_grid": {
+  "frames": 4,
+  "rows": 22,
+  "columns": 40,
+  "token_dim": 2048
+ },
+ "architecture": {
+  "layers": [
+   33
+  ],
+  "token_dim": 2048,
+  "camera_dim": 70,
+  "frames": 4,
+  "height": 22,
+  "width": 40,
+  "width_hidden": 128,
+  "attention_heads": 4,
+  "blocks": 2,
+  "dropout": 0.1,
+  "intent_head": true,
+  "query_mode": "shared",
+  "camera_tokens": "field",
+  "camera_frames": 0,
+  "command_input": false,
+  "camera_hidden": 128
+ },
+ "operating_point": {
+  "temperature": 0.906,
+  "tau": 0.85,
+  "delta": 0.0
+ },
+ "rule": "safe_first",
+ "missed_intervention_limit": 0.1,
+ "parameters": 695171,
+ "training": {
+  "videos": 729,
+  "replayed_clips": 729,
+  "crops": 0,
+  "decision_states": 6778,
+  "optimizer_steps": 848,
+  "accumulate": 8
+ },
+ "run_config": {
+  "camera": "rays+token",
+  "window": 0,
+  "tap_after_camera": 1,
+  "translation_scale": 12.9,
+  "metric_speed": true,
+  "cam_shift3": true,
+  "latent_rule": "causal_chunk_v1:context0",
+  "start_latents": 16,
+  "image_start_frames": 128,
+  "splice": "repropagate_v1",
+  "start_camera": true
+ },
+ "source": "Head selected on validation videos of this generator: temperature fitted by soft-label NLL, then the operating point with the lowest regret among those whose missed-intervention rate is within the limit (paper appendix, Table S3).",
+ "sha256": "ec8f169490c7e00356c16dce0fb68d00dae6cb8c9e29c2adda1f8da95110afd8"
+}

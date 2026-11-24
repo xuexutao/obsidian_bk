@@ -1,0 +1,64 @@
+{
+ "generator": "echo_wm",
+ "mode": "prediction",
+ "head_name": "L30_commit",
+ "tapped_blocks": [
+  30
+ ],
+ "state": "commit",
+ "token_grid": {
+  "frames": 3,
+  "rows": 22,
+  "columns": 40,
+  "token_dim": 4096
+ },
+ "architecture": {
+  "layers": [
+   30
+  ],
+  "token_dim": 4096,
+  "camera_dim": 18,
+  "frames": 3,
+  "height": 22,
+  "width": 40,
+  "width_hidden": 128,
+  "attention_heads": 4,
+  "blocks": 2,
+  "dropout": 0.1,
+  "intent_head": true,
+  "query_mode": "shared",
+  "camera_tokens": "field",
+  "camera_frames": 0,
+  "command_input": true,
+  "camera_hidden": 128
+ },
+ "operating_point": {
+  "temperature": 1.0,
+  "tau": 0.9,
+  "delta": 0.02
+ },
+ "rule": "safe_first",
+ "missed_intervention_limit": 0.1,
+ "parameters": 967043,
+ "training": {
+  "videos": 729,
+  "replayed_clips": 1227,
+  "crops": 498,
+  "decision_states": 8490,
+  "optimizer_steps": 1000,
+  "accumulate": 8
+ },
+ "run_config": {
+  "audio": "silence",
+  "translation_scale": 1.0,
+  "start_crf": 33,
+  "vae_tile": false,
+  "allow_retime": false,
+  "fp8": false,
+  "cut_step0": false,
+  "fast_kv": false,
+  "camera": "rays+ucpe"
+ },
+ "source": "Head selected on validation videos of this generator: temperature fitted by soft-label NLL, then the operating point with the lowest regret among those whose missed-intervention rate is within the limit (paper appendix, Table S3).",
+ "sha256": "878452b63d9cb6e0ef590bd8df5976fb7d1a80a91168914f697dee55395324a3"
+}

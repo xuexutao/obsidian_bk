@@ -1,0 +1,58 @@
+{
+ "generator": "hy_worldplay",
+ "mode": "prediction",
+ "head_name": "L33_commit",
+ "tapped_blocks": [
+  33
+ ],
+ "state": "commit",
+ "token_grid": {
+  "frames": 4,
+  "rows": 30,
+  "columns": 52,
+  "token_dim": 2048
+ },
+ "architecture": {
+  "layers": [
+   33
+  ],
+  "token_dim": 2048,
+  "camera_dim": 2054,
+  "frames": 4,
+  "height": 30,
+  "width": 52,
+  "width_hidden": 128,
+  "attention_heads": 4,
+  "blocks": 2,
+  "dropout": 0.1,
+  "intent_head": true,
+  "query_mode": "shared",
+  "camera_tokens": "field",
+  "camera_frames": 0,
+  "command_input": true,
+  "camera_hidden": 128
+ },
+ "operating_point": {
+  "temperature": 0.82,
+  "tau": 0.8,
+  "delta": 0.0
+ },
+ "rule": "safe_first",
+ "missed_intervention_limit": 0.1,
+ "parameters": 968195,
+ "training": {
+  "videos": 729,
+  "replayed_clips": 835,
+  "crops": 106,
+  "decision_states": 8273,
+  "optimizer_steps": 1000,
+  "accumulate": 8
+ },
+ "run_config": {
+  "translation_scale": 0.4,
+  "camera": "rays+label",
+  "allow_retime": false
+ },
+ "source": "Head selected on validation videos of this generator: temperature fitted by soft-label NLL, then the operating point with the lowest regret among those whose missed-intervention rate is within the limit (paper appendix, Table S3).",
+ "sha256": "20f4d22d8ffb323f705fbb6c4a4ecd8ccb3127fc0082afc6536aec91e1f9c8d2"
+}

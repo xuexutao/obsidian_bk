@@ -1,0 +1,51 @@
+{
+ "generator": "lingbot_world_2",
+ "mode": "prediction",
+ "head_name": "L30_commit",
+ "tapped_blocks": [
+  30
+ ],
+ "state": "commit",
+ "token_grid": {
+  "frames": 3,
+  "rows": 29,
+  "columns": 52,
+  "token_dim": 5120
+ },
+ "architecture": {
+  "layers": [
+   30
+  ],
+  "token_dim": 5120,
+  "camera_dim": 5120,
+  "frames": 3,
+  "height": 29,
+  "width": 52,
+  "width_hidden": 128,
+  "attention_heads": 4,
+  "blocks": 2,
+  "dropout": 0.1,
+  "intent_head": true,
+  "query_mode": "shared",
+  "command_input": true
+ },
+ "operating_point": {
+  "temperature": 0.906,
+  "tau": 0.85,
+  "delta": 0.01
+ },
+ "rule": "safe_first",
+ "missed_intervention_limit": 0.1,
+ "parameters": 1737091,
+ "training": {
+  "videos": 729,
+  "replayed_clips": 729,
+  "crops": 0,
+  "decision_states": 6709,
+  "optimizer_steps": 811,
+  "accumulate": 8
+ },
+ "run_config": {},
+ "source": "Head selected on validation videos of this generator: temperature fitted by soft-label NLL, then the operating point with the lowest regret among those whose missed-intervention rate is within the limit (paper appendix, Table S3).",
+ "sha256": "fd3bb6466098893ecb14be179c730652df57b901d3829cbe41785afde1fd13fc"
+}

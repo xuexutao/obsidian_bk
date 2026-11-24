@@ -1,0 +1,60 @@
+{
+ "generator": "evoke_turbo",
+ "mode": "collision",
+ "head_name": "L20",
+ "tapped_blocks": [
+  20
+ ],
+ "state": "step0",
+ "token_grid": {
+  "frames": 9,
+  "rows": 6,
+  "columns": 10,
+  "token_dim": 5120
+ },
+ "architecture": {
+  "layers": [
+   20
+  ],
+  "token_dim": 5120,
+  "camera_dim": 6,
+  "frames": 9,
+  "height": 6,
+  "width": 10,
+  "width_hidden": 128,
+  "attention_heads": 4,
+  "blocks": 2,
+  "dropout": 0.1,
+  "intent_head": true,
+  "query_mode": "shared",
+  "camera_tokens": "field",
+  "camera_frames": 0,
+  "command_input": false,
+  "camera_hidden": 128
+ },
+ "operating_point": {
+  "temperature": 0.82,
+  "tau": 0.8,
+  "delta": 0.1
+ },
+ "rule": "safe_first",
+ "missed_intervention_limit": 0.1,
+ "parameters": 1074947,
+ "training": {
+  "videos": 729,
+  "replayed_clips": 1689,
+  "crops": 960,
+  "decision_states": 8000,
+  "optimizer_steps": 1000,
+  "accumulate": 8
+ },
+ "run_config": {
+  "teacher_encoding": "oneshot",
+  "cloud_frames": "real",
+  "ingest_frames": 36,
+  "allow_retime": false,
+  "dynamic_shifting": true
+ },
+ "source": "Head selected on validation videos of this generator: temperature fitted by soft-label NLL, then the operating point with the lowest regret among those whose missed-intervention rate is within the limit (paper appendix, Table S3).",
+ "sha256": "ad6ea59ab23406541c7005907e2111864f94e502e704ec7b6c94f48db764a85f"
+}
