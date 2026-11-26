@@ -109,3 +109,5 @@ blockIdx.x 表示的是 grid 中的 block 的id，同一个 block 中的thread�
 blockDim.x 表示每个 block 中有多少个 thread
 
 grid的z方向可以开二十多亿、xy都可以开65535个block
+
+Emu3.5 2025 年 10 月 30 日 智源
