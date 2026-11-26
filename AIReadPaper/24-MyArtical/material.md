@@ -110,4 +110,9 @@ blockDim.x 表示每个 block 中有多少个 thread
 
 grid的z方向可以开二十多亿、xy都可以开65535个block
 
-Emu3.5 2025 年 10 月 30 日 智源
+#### Emu3.5 2025 年 10 月 30 日 智源
+
+模型基于34.1B （emu只有8B）稠密Transformer架构，在超过10万亿Token的多模态数据上进行预训练，视频总时长790年，emu3视频只有15年。
+
+原生多模态scaling范式。
+
