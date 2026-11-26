@@ -1,0 +1,12 @@
+{
+  "model": "CodecOPSD-H3-Ref2VA",
+  "base_model": "MiniMaxAI/MiniMax-H3",
+  "base_model_revision": "42ed227ee7df40d41602854ae760620d6eb651fe",
+  "base_transformer": "transformer_ref",
+  "lora_file": "codecopsd_minimax_h3_ref2va.safetensors",
+  "lora_rank": 128,
+  "lora_alpha": 128.0,
+  "lora_targets": ["attn.to_q", "attn.to_k", "attn.to_v", "attn.to_out.0", "ff.net.0.proj", "ff.net.2"],
+  "dtype": "float32",
+  "version": "1.0"
+}

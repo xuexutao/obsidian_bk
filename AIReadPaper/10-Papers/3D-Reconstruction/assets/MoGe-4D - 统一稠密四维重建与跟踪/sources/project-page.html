@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MoGe-4D: Efficient, Flexible, and Unified Dense 4D Reconstruction and Tracking</title>
+  <meta name="description" content="A feed-forward model that unifies geometry and motion through paired allocentric and egocentric point maps, reusing global video context via an efficient dual-encoder architecture.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- KaTeX for formula rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+
+  <!-- Chart.js for Histograms -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-[#f8fafc] text-slate-800 antialiased selection:bg-orange-100 selection:text-orange-950">
+
+  <!-- ========================================================================
+       Top Navigation Bar
+       ======================================================================== -->
+  <header class="top-navbar sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <!-- Microsoft Logo & Wordmark -->
+      <a href="https://www.microsoft.com" target="_blank" rel="noopener noreferrer" aria-label="Microsoft" class="inline-flex items-center shrink-0 py-1 hover:opacity-85 transition-opacity">
+        <svg class="h-[21px] w-auto block" viewBox="0 0 337.6 72" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect fill="#F25022" width="34.2" height="34.2"/>
+          <rect x="37.8" fill="#7FBA00" width="34.2" height="34.2"/>
+          <rect y="37.8" fill="#00A4EF" width="34.2" height="34.2"/>
+          <rect x="37.8" y="37.8" fill="#FFB900" width="34.2" height="34.2"/>
+          <path fill="#5E5E5E" d="M140.4,14.4v43.2h-7.5V23.7h-0.1l-13.4,33.9h-5l-13.7-33.9h-0.1v33.9h-6.9V14.4h10.8l12.4,32h0.2l13.1-32H140.4z M146.6,17.7c0-1.2,0.4-2.2,1.3-3c0.9-0.8,1.9-1.2,3.1-1.2c1.3,0,2.4,0.4,3.2,1.2s1.3,1.8,1.3,3c0,1.2-0.4,2.2-1.3,3c-0.9,0.8-1.9,1.2-3.2,1.2s-2.3-0.4-3.1-1.2C147.1,19.8,146.6,18.8,146.6,17.7z M154.7,26.6v31h-7.3v-31H154.7z M176.8,52.3c1.1,0,2.3-0.2,3.6-0.8c1.3-0.5,2.5-1.2,3.6-2v6.8c-1.2,0.7-2.5,1.2-4,1.5c-1.5,0.3-3.1,0.5-4.9,0.5c-4.6,0-8.3-1.4-11.1-4.3c-2.9-2.9-4.3-6.6-4.3-11c0-5,1.5-9.1,4.4-12.3c2.9-3.2,7-4.8,12.4-4.8c1.4,0,2.8,0.2,4.1,0.5c1.4,0.3,2.5,0.8,3.3,1.2v7c-1.1-0.8-2.3-1.5-3.4-1.9c-1.2-0.4-2.4-0.7-3.6-0.7c-2.9,0-5.2,0.9-7,2.8s-2.6,4.4-2.6,7.6c0,3.1,0.9,5.6,2.6,7.3C171.6,51.4,173.9,52.3,176.8,52.3z M204.7,26.1c0.6,0,1.1,0,1.6,0.1s0.9,0.2,1.2,0.3v7.4c-0.4-0.3-0.9-0.6-1.7-0.8s-1.6-0.4-2.7-0.4c-1.8,0-3.3,0.8-4.5,2.3s-1.9,3.8-1.9,7v15.6h-7.3v-31h7.3v4.9h0.1c0.7-1.7,1.7-3,3-4C201.2,26.6,202.8,26.1,204.7,26.1z M207.9,42.6c0-5.1,1.5-9.2,4.3-12.2c2.9-3,6.9-4.5,12-4.5c4.8,0,8.6,1.4,11.3,4.3s4.1,6.8,4.1,11.7c0,5-1.5,9-4.3,12c-2.9,3-6.8,4.5-11.8,4.5c-4.8,0-8.6-1.4-11.4-4.2C209.3,51.3,207.9,47.4,207.9,42.6z M215.5,42.3c0,3.2,0.7,5.7,2.2,7.4s3.6,2.6,6.3,2.6c2.6,0,4.7-0.8,6.1-2.6c1.4-1.7,2.1-4.2,2.1-7.6c0-3.3-0.7-5.8-2.1-7.6c-1.4-1.7-3.5-2.6-6-2.6c-2.7,0-4.7,0.9-6.2,2.7C216.2,36.5,215.5,39,215.5,42.3z M250.5,34.8c0,1,0.3,1.9,1,2.5c0.7,0.6,2.1,1.3,4.4,2.2c2.9,1.2,5,2.5,6.1,3.9c1.2,1.5,1.8,3.2,1.8,5.3c0,2.9-1.1,5.2-3.4,7c-2.2,1.8-5.3,2.6-9.1,2.6c-1.3,0-2.7-0.2-4.3-0.5c-1.6-0.3-2.9-0.7-4-1.2v-7.2c1.3,0.9,2.8,1.7,4.3,2.2c1.5,0.5,2.9,0.8,4.2,0.8c1.6,0,2.9-0.2,3.6-0.7c0.8-0.5,1.2-1.2,1.2-2.3c0-1-0.4-1.8-1.2-2.6c-0.8-0.7-2.4-1.5-4.6-2.4c-2.7-1.1-4.6-2.4-5.7-3.8s-1.7-3.2-1.7-5.4c0-2.8,1.1-5.1,3.3-6.9c2.2-1.8,5.1-2.7,8.6-2.7c1.1,0,2.3,0.1,3.6,0.4s2.5,0.6,3.4,0.9V34c-1-0.6-2.1-1.2-3.4-1.7c-1.3-0.5-2.6-0.7-3.8-0.7c-1.4,0-2.5,0.3-3.2,0.8C250.9,33.1,250.5,33.8,250.5,34.8z M266.9,42.6c0-5.1,1.5-9.2,4.3-12.2c2.9-3,6.9-4.5,12-4.5c4.8,0,8.6,1.4,11.3,4.3s4.1,6.8,4.1,11.7c0,5-1.5,9-4.3,12c-2.9,3-6.8,4.5-11.8,4.5c-4.8,0-8.6-1.4-11.4-4.2C268.4,51.3,266.9,47.4,266.9,42.6z M274.5,42.3c0,3.2,0.7,5.7,2.2,7.4s3.6,2.6,6.3,2.6c2.6,0,4.7-0.8,6.1-2.6c1.4-1.7,2.1-4.2,2.1-7.6c0-3.3-0.7-5.8-2.1-7.6c-1.4-1.7-3.5-2.6-6-2.6c-2.7,0-4.7,0.9-6.2,2.7C275.3,36.5,274.5,39,274.5,42.3z M322.9,32.6h-10.9v25h-7.4v-25h-5.2v-6h5.2v-4.3c0-3.2,1.1-5.9,3.2-8s4.8-3.1,8.1-3.1c0.9,0,1.7,0.1,2.4,0.1s1.3,0.2,1.8,0.4v6.3c-0.2-0.1-0.7-0.3-1.3-0.5c-0.6-0.2-1.3-0.3-2.1-0.3c-1.5,0-2.7,0.5-3.5,1.4c-0.8,0.9-1.2,2.4-1.2,4.2v3.7h10.9v-7l7.3-2.2v9.2h7.4v6h-7.4v14.5c0,1.9,0.4,3.2,1,4c0.7,0.8,1.8,1.2,3.3,1.2c0.4,0,0.9-0.1,1.5-0.3c0.6-0.2,1.1-0.4,1.5-0.7v6c-0.5,0.3-1.2,0.5-2.3,0.7c-1.1,0.2-2.1,0.3-3.2,0.3c-3.1,0-5.4-0.8-6.9-2.4c-1.5-1.6-2.3-4.1-2.3-7.4L322.9,32.6L322.9,32.6z"/>
+        </svg>
+      </a>
+
+      <!-- Desktop Section Links -->
+      <nav aria-label="Page sections" class="hidden md:flex items-center gap-1 lg:gap-1.5">
+        <a href="#top" class="top-nav-link is-active" data-toc-link="top">Overview</a>
+        <a href="#gallery" class="top-nav-link" data-toc-link="gallery">Gallery</a>
+        <a href="#comparisons" class="top-nav-link" data-toc-link="comparisons">Comparisons</a>
+        <a href="#framework" class="top-nav-link" data-toc-link="framework">Framework</a>
+        <a href="#rigidtrack" class="top-nav-link" data-toc-link="rigidtrack">RigIDTrack</a>
+        <a href="#evaluation" class="top-nav-link" data-toc-link="evaluation">Evaluation</a>
+        <a href="#citation" class="top-nav-link" data-toc-link="citation">Citation</a>
+      </nav>
+
+      <!-- Mobile Menu Toggle -->
+      <button id="mobile-nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav-menu" class="md:hidden inline-flex items-center justify-center p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Mobile Dropdown Menu -->
+    <nav id="mobile-nav-menu" aria-label="Mobile page sections" class="hidden md:hidden border-t border-slate-100 bg-white/95 backdrop-blur-md px-4 py-2.5 space-y-1">
+      <a href="#top" class="top-nav-mobile-link is-active" data-toc-link="top">Overview</a>
+      <a href="#gallery" class="top-nav-mobile-link" data-toc-link="gallery">Gallery</a>
+      <a href="#comparisons" class="top-nav-mobile-link" data-toc-link="comparisons">Comparisons</a>
+      <a href="#framework" class="top-nav-mobile-link" data-toc-link="framework">Framework</a>
+      <a href="#rigidtrack" class="top-nav-mobile-link" data-toc-link="rigidtrack">RigIDTrack</a>
+      <a href="#evaluation" class="top-nav-mobile-link" data-toc-link="evaluation">Evaluation</a>
+      <a href="#citation" class="top-nav-mobile-link" data-toc-link="citation">Citation</a>
+    </nav>
+  </header>
+
+  <!-- ========================================================================
+       Hero Section
+       ======================================================================== -->
+  <section id="top" class="pt-12 pb-12 bg-white">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center">
+      <h1 class="paper-title text-2xl sm:text-3xl md:text-5xl font-extrabold text-slate-950 mb-5 leading-tight">
+        MoGe-4D: Efficient, Flexible, and Unified<br class="hidden sm:inline" />
+        <span class="text-orange-700">Dense 4D Reconstruction and Tracking</span>
+      </h1>
+
+      <!-- Authors -->
+      <div class="max-w-4xl mx-auto mb-3 space-y-1.5 text-slate-800 text-sm sm:text-base font-semibold">
+        <div class="flex flex-wrap justify-center items-center gap-x-4 gap-y-1.5">
+          <span><a href="https://wangrc.site/" target="_blank" rel="noopener noreferrer" class="hover:text-orange-700 transition">Ruicheng Wang</a><sup>1,2</sup></span>
+          <span><a href="https://arte-lab.github.io/members/Linlin-Xin.html" target="_blank" rel="noopener noreferrer" class="hover:text-orange-700 transition">Linlin Xin</a><sup>3,2</sup></span>
+          <span><a href="https://sicxu.github.io/" target="_blank" rel="noopener noreferrer" class="hover:text-orange-700 transition">Sicheng Xu</a><sup>2</sup></span>
+          <span><a href="https://jeffreyxiang.github.io/" target="_blank" rel="noopener noreferrer" class="hover:text-orange-700 transition">Jianfeng Xiang</a><sup>4,2</sup></span>
+          <span><a href="https://github.com/MaxtirError" target="_blank" rel="noopener noreferrer" class="hover:text-orange-700 transition">Zelong Lv</a><sup>1,2</sup></span>
+        </div>
+        <div class="flex flex-wrap justify-center items-center gap-x-4 gap-y-1.5">
+          <span><a href="https://yudeng.github.io/" target="_blank" rel="noopener noreferrer" class="hover:text-orange-700 transition">Yu Deng</a><sup>2</sup></span>
+          <span><a href="http://yuedong.shading.me/" target="_blank" rel="noopener noreferrer" class="hover:text-orange-700 transition">Yue Dong</a><sup>2</sup></span>
+          <span><a href="http://staff.ustc.edu.cn/~gzsun/" target="_blank" rel="noopener noreferrer" class="hover:text-orange-700 transition">Guangzhong Sun</a><sup>1</sup></span>
+          <span><a href="https://arte-lab.github.io/" target="_blank" rel="noopener noreferrer" class="hover:text-orange-700 transition">Tong Zhang</a><sup>3</sup></span>
+          <span><a href="https://jlyang.org/" target="_blank" rel="noopener noreferrer" class="hover:text-orange-700 transition">Jiaolong Yang</a><sup>2</sup></span>
+        </div>
+      </div>
+
+      <!-- Affiliations -->
+      <div class="max-w-3xl mx-auto text-xs sm:text-sm text-slate-600 mb-8 space-y-1">
+        <div class="flex flex-wrap justify-center gap-x-5 gap-y-1">
+          <span><sup>1</sup>University of Science and Technology of China</span>
+          <span><sup>2</sup>Microsoft Research</span>
+        </div>
+        <div class="flex flex-wrap justify-center gap-x-5 gap-y-1">
+          <span><sup>3</sup>University of Chinese Academy of Sciences</span>
+          <span><sup>4</sup>Tsinghua University</span>
+        </div>
+        <p class="pt-2 text-xs text-slate-500">This is an open-source research project.</p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center justify-center gap-3 mb-10">
+        <a href="https://arxiv.org/abs/2611.32198" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Paper</span>
+        </a>
+        <button type="button" aria-disabled="true" aria-describedby="tooltip-code" class="group relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-500 border border-slate-200 cursor-default">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <span>Code &middot; Coming soon</span>
+          <span id="tooltip-code" role="tooltip" class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-max max-w-[min(22rem,calc(100vw-2rem))] px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium leading-snug text-center whitespace-normal sm:whitespace-nowrap shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition duration-150 z-30">
+            Preparing under compliance review. Coming soon.
+            <span aria-hidden="true" class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></span>
+          </span>
+        </button>
+        <button type="button" aria-disabled="true" aria-describedby="tooltip-data" class="group relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-500 border border-slate-200 cursor-default">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+          <span>RigIDTrack Data &middot; Coming soon</span>
+          <span id="tooltip-data" role="tooltip" class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-max max-w-[min(22rem,calc(100vw-2rem))] px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium leading-snug text-center whitespace-normal sm:whitespace-nowrap shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition duration-150 z-30">
+            Preparing under compliance review. Coming soon.
+            <span aria-hidden="true" class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></span>
+          </span>
+        </button>
+      </div>
+
+      <!-- TL;DR Box (Clean Soft Card) -->
+      <div class="soft-card p-5 text-left max-w-3xl mx-auto">
+        <div class="flex items-start space-x-3.5">
+          <span class="px-2.5 py-1 text-xs font-bold bg-orange-700 text-white rounded-md tracking-wider uppercase shrink-0 mt-0.5">TL;DR</span>
+          <p class="text-[15px] sm:text-base text-slate-700 leading-relaxed">
+            <strong>MoGe-4D</strong> is a feed-forward model for dense 4D reconstruction and tracking from in-the-wild videos or image sets, unifying geometry and motion via <strong>paired allocentric&ndash;egocentric point map queries</strong> and an efficient <strong>context&ndash;query dual encoder</strong>.
+            <br>
+            We also introduce <strong>RigIDTrack</strong>, a synthetic data pipeline and compact <strong>affine-body format</strong> for scalable dense 3D motion supervision.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       1. Capabilities & Gallery
+       ======================================================================== -->
+  <section id="gallery" class="py-16 bg-[#f8fafc]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+
+      <!-- Section Header -->
+      <div class="text-center max-w-3xl mx-auto mb-6">
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
+          Capabilities &amp; Gallery
+        </h2>
+      </div>
+      <div class="max-w-3xl mx-auto mb-10 text-slate-700 leading-relaxed text-[15px] sm:text-base">
+        <p>
+          MoGe-4D performs feed-forward <strong>dense 4D reconstruction and tracking</strong> directly from in-the-wild RGB videos or image sets. By <strong>locating any pixel in metric 3D space at any time</strong>, it naturally covers monocular and multiview depth, camera poses, scene flow, and long-range persistent 3D tracking.
+        </p>
+      </div>
+
+      <div class="w-full aspect-video bg-slate-950 overflow-hidden mb-10 shadow-sm">
+        <video id="overview-video" autoplay loop muted playsinline controls preload="metadata" poster="assets/gallery/overview_poster.jpg" class="w-full h-full object-contain">
+          <source src="assets/gallery/overview.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </div>
+      <!-- Interactive Gallery Card (Video Player + Thumbnails Carousel) -->
+      <div class="soft-card p-4 sm:p-6 mb-6">
+        <div class="mb-4">
+          <h3 class="text-xl sm:text-2xl font-bold text-slate-900 mb-1.5">
+            Dense 4D Reconstruction and Tracking Gallery
+          </h3>
+          <p class="text-[14px] sm:text-[15px] text-slate-600 leading-relaxed">
+            Track and warp persistent points from multiple selected source frames (<span class="font-semibold text-emerald-700">green</span>) to current target frame's time (<span class="font-semibold text-rose-600">red</span>).
+          </p>
+        </div>
+
+        <div class="video-responsive bg-slate-950 rounded-xl overflow-hidden shadow-inner">
+          <video id="gallery-video" autoplay loop muted playsinline controls preload="metadata" class="w-full h-full object-contain">
+            <source src="assets/gallery/swing_warp.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+        </div>
+
+        <!-- Divider -->
+        <div class="pt-5 mt-5 border-t border-slate-100">
+          <div id="gallery-thumbnails" class="flex space-x-3.5 overflow-x-auto scrollbar-thin pb-2 pt-1">
+            <!-- Dynamic thumbnails injected by js/main.js -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       2. Visual Comparisons
+       ======================================================================== -->
+  <section id="comparisons" class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+
+      <!-- Section Header -->
+      <div class="text-center max-w-3xl mx-auto mb-6">
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
+          Visual Comparisons
+        </h2>
+      </div>
+      <div class="max-w-3xl mx-auto mb-10 text-slate-700 leading-relaxed text-[15px] sm:text-base">
+        <p>
+          We compare reconstructed 4D geometry and 3D trajectories against state-of-the-art feed-forward 4D models, including <strong>4RC</strong>, <strong>V-DPM</strong>, and <strong>OpenD4RT</strong> across diverse dynamic sequences.
+        </p>
+        <p class="mt-3">
+          To evaluate 4D consistency, persistent 3D points from selected source frames are tracked and warped to the current target frame's time. This overlay visualization imposes demanding requirements on long-range 3D tracking accuracy: any minor discrepancy in predicted motion, geometry, or camera poses fails to align with the changing viewpoint, immediately causing visible delamination and ghosting artifacts.
+        </p>
+      </div>
+
+      <!-- Combined Comparison Card (Side-by-Side Videos + Case Thumbnails) -->
+      <div class="soft-card p-4 sm:p-6 mb-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+
+          <!-- Left: Ours -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between h-8 pb-1.5 border-b border-slate-100">
+              <span class="text-sm font-bold text-orange-800">
+                MoGe-4D (Ours)
+              </span>
+            </div>
+            <div class="video-responsive bg-slate-950 rounded-xl overflow-hidden shadow-inner">
+              <video id="comp-ours-video" autoplay loop muted playsinline controls preload="metadata" class="w-full h-full object-contain">
+                <source src="assets/comparison/videos/car-turn_moge4d.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+              </video>
+            </div>
+          </div>
+
+          <!-- Right: Baseline with dropdown embedded into the header bar -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between h-8 pb-1.5 border-b border-slate-100">
+              <div class="flex items-center">
+                <label for="comp-baseline-select" class="sr-only">Baseline method</label>
+                <select id="comp-baseline-select" class="text-xs font-bold px-2.5 py-1 rounded-md border border-slate-300 bg-white text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-orange-600 cursor-pointer">
+                  <option value="arc">4RC</option>
+                  <option value="vdpm">V-DPM</option>
+                  <option value="open_d4rt">OpenD4RT</option>
+                </select>
+              </div>
+              <span id="comp-baseline-note" class="text-[11px] sm:text-xs text-slate-500 whitespace-nowrap hidden">
+                Subsampled to 32 frames (supports up to 32 frames end-to-end)
+              </span>
+            </div>
+            <div class="video-responsive bg-slate-950 rounded-xl overflow-hidden shadow-inner">
+              <video id="comp-baseline-video" autoplay loop muted playsinline controls preload="metadata" class="w-full h-full object-contain">
+                <source src="assets/comparison/videos/car-turn_arc.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+              </video>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Divider -->
+        <div class="pt-5 mt-5 border-t border-slate-100">
+          <div id="comp-thumbnails" class="flex space-x-3.5 overflow-x-auto scrollbar-thin pb-2 pt-1">
+            <!-- Injected dynamically by js/main.js with image thumbnails -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       3. MoGe-4D Framework
+       ======================================================================== -->
+  <section id="framework" class="py-16 bg-[#f8fafc]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+
+      <!-- Section Header -->
+      <div class="text-center max-w-3xl mx-auto mb-6">
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
+          MoGe-4D Framework
+        </h2>
+      </div>
+      <div class="max-w-3xl mx-auto mb-12 text-slate-700 leading-relaxed text-[15px] sm:text-base">
+        <p>
+          To build a practical and scalable foundation model for 4D perception, MoGe-4D is guided by three core principles: <em>unification</em>, <em>flexibility</em>, and <em>efficiency</em>. Rather than coupling fragmented task-specific modules, we unify 3D geometry and motion through a <strong>unified point map query</strong> that locates scene points across space and time. By freely varying source&ndash;target query pairs and adapting prediction resolutions on demand, the model flexibly services diverse downstream tasks. Finally, a <strong>context&ndash;query dual encoder</strong> decouples global video understanding from query prediction, amortizing video-level computation across queries to make dense 4D perception highly efficient.
+        </p>
+      </div>
+
+      <!-- Feature 1: Unified Point Map Query -->
+      <div class="soft-card p-6 sm:p-8 mb-12">
+        <div class="mb-5 w-full space-y-3 text-[15px] sm:text-base text-slate-700 leading-relaxed">
+          <h3 class="text-xl sm:text-2xl font-bold text-slate-900">
+            Unified Point Map Query
+          </h3>
+          <p>
+            Given video frames $\mathcal{I} = \{\boldsymbol{I}_t\}_{t=1}^T$, an ordered query $i\rightarrow j$ pairs a <strong>source frame $i$</strong> with a <strong>target frame $j$</strong> and predicts <strong>paired allocentric and egocentric point maps</strong>:
+            $$\left(\boldsymbol{P}^{\mathrm{allo}}_{i\rightarrow j},\ \boldsymbol{P}^{\mathrm{ego}}_{i\rightarrow j}\right) = \left(\boldsymbol{P}_{i\rightarrow j,i},\ \boldsymbol{P}_{i\rightarrow j,j}\right)$$
+            Both maps locate the <strong>source pixel grid of image $i$</strong> at <strong>target time $j$</strong>, expressed in <strong>source camera $i$</strong> (allocentric) and <strong>target camera $j$</strong> (egocentric) coordinates, respectively.
+          </p>
+          <p>
+            Although related by a rigid camera transform, the two coordinate frames provide <strong>complementary inductive biases</strong>: $\boldsymbol{P}^{\mathrm{allo}}_{i\rightarrow j}$ anchors points in view $i$ to keep static and out-of-view backgrounds stable, while $\boldsymbol{P}^{\mathrm{ego}}_{i\rightarrow j}$ aligns with view $j$ to accurately capture dynamic foregrounds. Predicting both in a single query unites static stability with dynamic precision and resolves relative camera pose $(i\rightarrow j)$ in closed form.
+          </p>
+        </div>
+
+        <!-- Full-Width Video -->
+        <div class="video-responsive bg-slate-950 rounded-xl overflow-hidden shadow-inner">
+          <video autoplay loop muted playsinline controls preload="metadata" poster="assets/framework/unified_poster.jpg" class="w-full h-full object-contain">
+            <source src="assets/framework/unified.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+
+      <!-- Feature 2: Flexible Query Combinations -->
+      <div class="soft-card p-6 sm:p-8 mb-12">
+        <div class="mb-5 w-full">
+          <h3 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+            Flexible On-demand Query Combinations
+          </h3>
+          <p class="text-[15px] sm:text-base text-slate-700 leading-relaxed mb-3">
+            Diverse 3D and 4D capabilities are naturally unlocked simply by <strong>varying query combinations $(i \to j)$</strong>:
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-700">
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <span class="font-mono font-semibold text-orange-800">$1\to 1, \dots,T\to T$</span> &bull; <strong>Multiview Reconstruction:</strong> Recovers per-frame metric depth and camera parameters.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <span class="font-mono font-semibold text-orange-800">$\{1,\dots,T\} \to j$</span> &bull; <strong>Registration:</strong> Reconstructs geometry in a shared time of target frame.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <span class="font-mono font-semibold text-orange-800">$i \to \{1,\dots,T\}$</span> &bull; <strong>Tracking:</strong> Traces dense and continuous 3D trajectories time.
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg">
+              <span class="font-mono font-semibold text-orange-800">$\{i_1,i_2,\dots\}\rightarrow 1\dots T$</span> &bull; <strong>Compose a 4D scene</strong>: Select some support frames and track them over the time.
+            </div>
+          </div>
+        </div>
+
+        <!-- Full-Width Video -->
+        <div class="video-responsive bg-slate-950 rounded-xl overflow-hidden shadow-inner">
+          <video autoplay loop muted playsinline controls preload="metadata" poster="assets/framework/flexible_poster.jpg" class="w-full h-full object-contain">
+            <source src="assets/framework/flexible.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+
+      <!-- Feature 3: Efficient Dual-Encoder Decoupling -->
+      <div class="soft-card p-6 sm:p-8">
+        <div class="mb-5 w-full">
+          <h3 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+            Efficient Dual-Encoder Decoupling
+          </h3>
+          <p class="text-[15px] sm:text-base text-slate-700 leading-relaxed">
+            To efficiently predict up to $T^2$ paired point maps from $T$ input frames, MoGe-4D decouples shared video context from query-specific prediction:
+          </p>
+          <ul class="mt-2.5 space-y-2 text-[15px] text-slate-700 list-disc list-inside">
+            <li><strong>Context Encoder (1B+ params ViT, lower resolution):</strong> Encodes the full video sequence <strong>once</strong> at a lower token resolution to build and cache compact global spatiotemporal representations.</li>
+            <li><strong>Lightweight Query Encoder (80M ViT, varying resolution):</strong> Extracts fine source-image detail and cross-attends to the cached source and target context tokens on demand.</li>
+          </ul>
+          <p class="mt-3 text-[15px] text-slate-700 leading-relaxed">
+            This design dedicates <strong>network capacity to the context encoder</strong> for global scene understanding and gives <strong>flexibility to the query encoder</strong>, enabling <strong>high query efficiency</strong> and allowing prediction resolution to <strong>adapt flexibly per query</strong>.
+          </p>
+        </div>
+
+        <!-- Full-Width Video -->
+        <div class="video-responsive bg-slate-950 rounded-xl overflow-hidden shadow-inner">
+          <video autoplay loop muted playsinline controls preload="metadata" poster="assets/framework/efficient_poster.jpg" class="w-full h-full object-contain">
+            <source src="assets/framework/efficient.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       4. Synthetic Data: RigIDTrack
+       ======================================================================== -->
+  <section id="rigidtrack" class="py-16 bg-white">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+
+      <!-- Section Header -->
+      <div class="text-center max-w-3xl mx-auto mb-8">
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
+          Synthetic Data: RigIDTrack
+        </h2>
+      </div>
+
+      <!-- Section Intro -->
+      <div class="max-w-3xl mx-auto space-y-3 mb-10 text-slate-700 leading-relaxed text-[15px] sm:text-base">
+        <p>
+          Supervising feed-forward dense 4D perception requires continuous 3D correspondences across space and time alongside surface geometry. However, storing explicit per-pixel trajectories or animated mesh faces creates a severe storage and redundancy bottleneck for synthetic pipelines.
+        </p>
+        <p>
+          We introduce <strong>RigIDTrack</strong>, drawing its name from the intuition of approximating dynamic scenes as piecewise &ldquo;rigid&rdquo; bodies tracked by discrete IDs(<strong>Rig</strong> + <strong>ID</strong> + <strong>Track</strong>). It groups dense surface elements into <em>rigidity-regularized affine bodies</em> with shared transformation trajectories. This reduces millions of dynamic mesh faces to a few thousand bodies, enabling scalable, exact dense 3D supervision for arbitrary pixels and frames while motion storage takes <strong>only ~15% of standard RGB-D data</strong>.
+        </p>
+      </div>
+
+      <!-- 1. Motion Compression Core Algorithm Card (Video + Scene-level 4-Panel Breakdown) -->
+      <div class="soft-card p-6 sm:p-8 mb-12">
+        <div class="mb-5 w-full">
+          <h3 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+            Affine-body Motion Compression
+          </h3>
+          <p class="text-[15px] sm:text-base text-slate-700 leading-relaxed">
+            The algorithm groups coherent surface mesh faces into discrete bodies such that faces in each body share a single affine transformation trajectory, offering three key advantages:
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start mb-8">
+          <!-- Left: Key Advantages List -->
+          <ul class="space-y-3 text-sm sm:text-[15px] text-slate-700 list-disc pl-5 leading-relaxed">
+            <li><strong>General non-rigid support:</strong> Applies beyond rigid and articulated objects to general deforming mesh animations without predefined skeletons.</li>
+            <li><strong>Negligible approximation error:</strong> Adaptively groups mesh faces to compress trajectories with near-lossless motion fidelity.</li>
+            <li><strong>Tractable computational complexity:</strong> Operates in $\mathcal{O}(KB + KT)$ time, where $K$ is the face element count, $B$ is the compressed body count ($B \ll K$), and $T$ is the total frame count.</li>
+          </ul>
+
+          <!-- Right: Dynamic Video Demonstration (Object-level) -->
+          <div class="w-full rounded-xl overflow-hidden shadow-inner bg-slate-950 aspect-[4/3]">
+            <video autoplay loop muted playsinline controls preload="metadata" class="w-full h-full object-contain">
+              <source src="assets/rigidtrack/motion_compression.mp4" type="video/mp4">
+              Your browser does not support the video tag.
+            </video>
+          </div>
+        </div>
+
+        <!-- Scene-level 4-Panel Case Breakdown -->
+        <div class="pt-6 border-t border-slate-100">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Scene-Level Compression Example
+            </div>
+            <div class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold self-start sm:self-auto">
+              $\sim 700\times$ trajectory reduction on dynamic faces (2.3M $\to$ 3.2K)
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <!-- Panel 1: RGB -->
+            <div class="space-y-2 text-center">
+              <div class="text-xs font-semibold text-slate-700">1. RGB Input</div>
+              <div class="aspect-4/3 bg-slate-100 rounded-xl overflow-hidden shadow-sm">
+                <img src="assets/rigidtrack/image.jpg" alt="RGB Frame" class="w-full h-full object-cover">
+              </div>
+            </div>
+
+            <!-- Panel 2: All faces -->
+            <div class="space-y-2 text-center">
+              <div class="text-xs font-semibold text-slate-700">2. All faces (6.7M)</div>
+              <div class="aspect-4/3 bg-slate-100 rounded-xl overflow-hidden shadow-sm">
+                <img src="assets/rigidtrack/face_color.png" alt="All faces" class="w-full h-full object-cover">
+              </div>
+            </div>
+
+            <!-- Panel 3: Dynamic faces -->
+            <div class="space-y-2 text-center">
+              <div class="text-xs font-semibold text-slate-700">3. Dynamic faces (2.3M)</div>
+              <div class="aspect-4/3 bg-slate-100 rounded-xl overflow-hidden shadow-sm">
+                <img src="assets/rigidtrack/dynamic_faces.png" alt="Dynamic faces" class="w-full h-full object-cover">
+              </div>
+            </div>
+
+            <!-- Panel 4: Compressed Bodies -->
+            <div class="space-y-2 text-center">
+              <div class="text-xs font-semibold text-slate-700">4. Compressed Bodies (3.2K)</div>
+              <div class="aspect-4/3 bg-slate-100 rounded-xl overflow-hidden shadow-sm">
+                <img src="assets/rigidtrack/compressed_bodies.png" alt="Compressed Bodies" class="w-full h-full object-cover">
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 text-[14px] text-slate-600 leading-relaxed">
+            In this dynamic scene, 2.3M non-rigid moving faces are grouped into 3.2K motion-consistent bodies (indicated by uniform colors), each sharing an affine trajectory while preserving surface deformation fidelity.
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Data Synthesis Pipeline Card (Overview + Diagram + Dataset Video) -->
+      <div class="soft-card p-6 sm:p-8 mb-12">
+        <div class="mb-5 w-full">
+          <h3 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+            Data Synthesis Pipeline
+          </h3>
+          <p class="text-[15px] sm:text-base text-slate-700 leading-relaxed">
+            We procedurally composite and animate scenes in Blender, compress their surface motion into affine-body trajectories, and render RGB videos with aligned geometry and motion annotations.
+            Each frame stores RGB, depth, camera intrinsics $K$ and extrinsics $E$, a body-ID map, and per-body $4\times4$ affine transforms $A_b$.
+          </p>
+        </div>
+
+        <!-- SVG Diagram -->
+        <div class="w-full overflow-hidden rounded-xl mb-8">
+          <img src="assets/rigidtrack/pipeline_overview.svg" alt="RigIDTrack Generation &amp; Supervision Pipeline" class="w-full h-auto object-contain block">
+        </div>
+
+        <!-- Dataset Snapshot Video -->
+        <div class="max-w-4xl mx-auto overflow-hidden shadow-inner bg-slate-950 aspect-[1992/1488]">
+          <video autoplay loop muted playsinline controls preload="metadata" class="w-full h-full object-contain">
+            <source src="assets/rigidtrack/dataset_snapshot.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+        </div>
+      </div>
+
+      <!-- 3. Use RigIDTrack as GT Card -->
+      <div class="soft-card p-6 sm:p-8 mb-8">
+        <div class="mb-4 w-full">
+          <h3 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+            Using RigIDTrack as GT
+          </h3>
+          <p class="text-[15px] sm:text-base text-slate-700 leading-relaxed">
+            During training, RigIDTrack recovers the exact 3D position $\boldsymbol{p}_{i\rightarrow j,k}$ of any pixel $\boldsymbol{u}$ from source frame $i$ at target time $j$ in camera $k$ on the fly in a single closed-form step:
+          </p>
+        </div>
+
+        <div class="my-4 py-3 px-4 bg-slate-50 rounded-xl overflow-x-auto text-center border border-slate-100">
+          $$\begin{bmatrix} \boldsymbol{p}_{i\rightarrow j,k} \\ 1 \end{bmatrix} = E_k A_{b,j} A_{b,i}^{-1} E_i^{-1} \begin{bmatrix} d \cdot K_i^{-1} [\boldsymbol{u}, 1]^\top \\ 1 \end{bmatrix}$$
+        </div>
+
+        <p class="text-[14px] sm:text-[15px] text-slate-600 leading-relaxed mt-3">
+          No precomputed dense 3D trajectories are needed: simply look up the pixel's depth $d$ and body ID $b$, unproject with $K_i^{-1}$, and apply a single $4\times 4$ matrix chain combining camera extrinsics ($E_i, E_k$) and the body's affine transforms ($A_{b,i}, A_{b,j}$).
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       5. Quantitative Evaluation
+       ======================================================================== -->
+  <!-- Replace assets/evaluation/{main_tracking,main_recon,metric_scale}.json and reload to refresh results.
+       Columns, ranking direction and precision come from JSON; values are already scaled. -->
+  <section id="evaluation" class="py-16 bg-[#f8fafc]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+
+      <div class="text-center max-w-3xl mx-auto mb-8">
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">Quantitative Evaluation</h2>
+      </div>
+
+      <!-- Tab Switcher (Clean Pill) -->
+      <div class="flex justify-center mb-8">
+        <div class="inline-flex flex-wrap justify-center p-1 bg-slate-200/70 rounded-xl">
+          <button id="tab-eval-tracking" class="px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-orange-700 text-white shadow-sm transition">
+            3D Tracking
+          </button>
+          <button id="tab-eval-recon" class="px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+            Multiview 3D Reconstruction
+          </button>
+          <button id="tab-eval-metric-scale" class="px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+            Metric Scale
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-x-5 gap-y-2 mb-5 text-xs text-slate-500" aria-label="Chart color legend">
+        <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#c2410c]" aria-hidden="true"></span>MoGe-4D</span>
+        <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#d6a18b]" aria-hidden="true"></span>3D tracking baselines</span>
+        <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#94a3b8]" aria-hidden="true"></span>Reconstruction-only baselines</span>
+      </div>
+
+      <!-- 1. 3D Tracking View -->
+      <div id="eval-view-tracking" class="soft-card evaluation-card p-6 sm:p-8" data-evaluation="tracking" data-table="main_tracking" data-default-metric="world_space/all/auc">
+          <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">3D Tracking</h3>
+              <p class="evaluation-description text-[13px] text-slate-500" aria-live="polite" hidden></p>
+            </div>
+            <span class="evaluation-metric text-xs px-3 py-1 rounded-md bg-orange-50 text-orange-800 font-mono"></span>
+          </div>
+          <p class="evaluation-status text-sm text-slate-500" role="status">Loading results...</p>
+          <div class="evaluation-chart-scroll">
+            <div class="evaluation-chart">
+              <canvas id="chart-tracking" role="img" aria-label="3D tracking ranking; exact values are available in the table below."></canvas>
+            </div>
+          </div>
+          <div class="evaluation-table-scroll mt-4" tabindex="0" role="region" aria-label="All 3D tracking metrics" aria-describedby="tracking-table-note">
+            <table class="academic-table evaluation-table">
+              <caption class="sr-only">3D tracking quantitative results</caption>
+            </table>
+          </div>
+          <p id="tracking-table-note" class="evaluation-benchmarks text-xs text-slate-500 mt-4"></p>
+          <noscript>Enable JavaScript to load the evaluation table and chart from JSON.</noscript>
+      </div>
+
+      <!-- 2. Multiview Reconstruction View (Hidden by default) -->
+      <div id="eval-view-recon" class="soft-card evaluation-card p-6 sm:p-8 hidden" data-evaluation="recon" data-table="main_recon" data-default-metric="global_points/auc_25per">
+          <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Multiview 3D Reconstruction</h3>
+              <p class="evaluation-description text-[13px] text-slate-500" aria-live="polite" hidden></p>
+            </div>
+            <span class="evaluation-metric text-xs px-3 py-1 rounded-md bg-orange-50 text-orange-800 font-mono"></span>
+          </div>
+          <p class="evaluation-status text-sm text-slate-500" role="status">Loading results...</p>
+          <div class="evaluation-chart-scroll">
+            <div class="evaluation-chart">
+              <canvas id="chart-recon" role="img" aria-label="Multiview reconstruction ranking; exact values are available in the table below."></canvas>
+            </div>
+          </div>
+          <div class="evaluation-table-scroll mt-4" tabindex="0" role="region" aria-label="All multiview reconstruction metrics" aria-describedby="recon-table-note">
+            <table class="academic-table evaluation-table">
+              <caption class="sr-only">Multiview reconstruction quantitative results</caption>
+            </table>
+          </div>
+          <p id="recon-table-note" class="evaluation-benchmarks text-xs text-slate-500 mt-4"></p>
+          <noscript>Enable JavaScript to load the evaluation table and chart from JSON.</noscript>
+      </div>
+
+      <!-- 3. Metric-Scale Reconstruction View (Hidden by default) -->
+      <div id="eval-view-metric-scale" class="soft-card evaluation-card p-6 sm:p-8 hidden" data-evaluation="metric-scale" data-table="metric_scale" data-default-metric="metric_scale/abs_log_error">
+          <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Metric-Scale Multiview 3D Reconstruction</h3>
+              <p class="evaluation-description text-[13px] text-slate-500" aria-live="polite" hidden></p>
+            </div>
+            <span class="evaluation-metric text-xs px-3 py-1 rounded-md bg-orange-50 text-orange-800 font-mono"></span>
+          </div>
+          <p class="evaluation-status text-sm text-slate-500" role="status">Loading results...</p>
+          <div class="evaluation-chart-scroll">
+            <div class="evaluation-chart">
+              <canvas id="chart-metric-scale" role="img" aria-label="Metric-scale multiview 3D reconstruction ranking; exact values are available in the table below."></canvas>
+            </div>
+          </div>
+          <div class="evaluation-table-scroll mt-4" tabindex="0" role="region" aria-label="All metric-scale multiview 3D reconstruction metrics" aria-describedby="metric-scale-table-note">
+            <table class="academic-table evaluation-table">
+              <caption class="sr-only">Metric-scale multiview 3D reconstruction quantitative results</caption>
+            </table>
+          </div>
+          <p id="metric-scale-table-note" class="evaluation-benchmarks text-xs text-slate-500 mt-4"></p>
+          <noscript>Enable JavaScript to load the evaluation table and chart from JSON.</noscript>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       6. Citation & Acknowledgments
+       ======================================================================== -->
+  <section id="citation" class="py-16 bg-white">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6">
+
+      <div class="mb-5 flex items-center justify-between">
+        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Citation</h2>
+        <button id="btn-copy-bibtex" class="inline-flex items-center text-xs font-semibold px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 shadow-sm transition">
+          <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          Copy BibTeX
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-[#f8fafc] text-slate-700 p-5 overflow-x-auto text-xs font-mono shadow-inner" tabindex="0" role="region" aria-label="BibTeX citation">
+        <pre id="bibtex-code">@misc{wang2026moge4defficientflexibleunified,
+  title         = {MoGe-4D: Efficient, Flexible, and Unified Dense 4D Reconstruction and Tracking},
+  author        = {Ruicheng Wang and Linlin Xin and Sicheng Xu and Jianfeng Xiang and Zelong Lv and Yu Deng and Yue Dong and Guangzhong Sun and Tong Zhang and Jiaolong Yang},
+  year          = {2026},
+  eprint        = {2611.32198},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2611.32198}
+}</pre>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-10 bg-[#f8fafc] text-center text-xs text-slate-500 border-t border-slate-100">
+    <div class="max-w-4xl mx-auto px-4 space-y-2">
+      <p>
+        <strong>MoGe-4D:</strong> Efficient, Flexible, and Unified Dense 4D Reconstruction and Tracking
+      </p>
+      <p class="flex flex-wrap justify-center items-center gap-x-2.5 gap-y-1">
+        <a href="https://go.microsoft.com/fwlink/?LinkId=521839" target="_blank" rel="noopener noreferrer" class="underline hover:text-slate-800 transition">Privacy &amp; Cookies</a>
+        <span aria-hidden="true">&bull;</span>
+        <a href="https://go.microsoft.com/fwlink/?linkid=2259814" target="_blank" rel="noopener noreferrer" class="underline hover:text-slate-800 transition">Consumer Health Privacy</a>
+        <span aria-hidden="true">&bull;</span>
+        <a href="https://www.microsoft.com/trademarks" target="_blank" rel="noopener noreferrer" class="underline hover:text-slate-800 transition">Trademarks</a>
+        <span aria-hidden="true">&bull;</span>
+        <a href="https://go.microsoft.com/fwlink/?LinkID=206977" target="_blank" rel="noopener noreferrer" class="underline hover:text-slate-800 transition">Terms of Use</a>
+        <span aria-hidden="true">&bull;</span>
+        <span>&copy; 2026 Microsoft</span>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Page Logic Scripts -->
+  <script src="js/main.js"></script>
+</body>
+</html>
