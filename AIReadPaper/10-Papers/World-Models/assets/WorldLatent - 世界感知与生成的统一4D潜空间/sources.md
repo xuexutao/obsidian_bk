@@ -16,13 +16,15 @@
 |---|---|---|---|
 | arXiv 摘要页 | https://arxiv.org/abs/2611.31209 | 2026-11-25 | 标题、作者、提交日期、摘要、DOI 与项目页 |
 | arXiv HTML | https://arxiv.org/html/2611.31209v1 | 2026-11-25 | 交叉核对公式、表格和图注 |
-| 官方项目页 | https://worldlatent.github.io | 2026-11-25 | 视频与交互式点云结果；页面未提供代码、权重或数据下载链接 |
+| 官方项目页 | https://worldlatent.github.io | 2026-11-25；2026-12-07 复核 | 视频与交互式点云结果；页面仍未提供代码、权重或数据下载链接 |
+| 官方代码占位仓库 | https://github.com/WorldLatent/WorldLatent | 2026-12-07 | 与作者维护的项目页同属 `WorldLatent` 账户；仓库 `size=0`，无文件与 commit，不视为代码已开源 |
 
 ## 开源代码核查
 
-- 截至 2026-11-25，论文首页、arXiv 元数据和官方项目页均未链接官方 GitHub、Hugging Face 模型仓库、训练/推理代码、配置或权重。
-- 通过论文全名、`WorldLatent`、arXiv ID `2611.31209` 与作者名检索，未发现可确认归属于作者团队的官方代码仓库；第三方聚合页不作为“已开源”证据。
-- 因此本笔记按“官方代码与权重尚未开源”处理，frontmatter 中 `code: null`、`code_commit: null`，不编造代码级张量入口。
+- 2026-12-07 复核发现 [WorldLatent/WorldLatent](https://github.com/WorldLatent/WorldLatent) 占位仓库。它与作者 Jingxi Chen 维护并提交 commit 的项目页仓库 [WorldLatent/WorldLatent.github.io](https://github.com/WorldLatent/WorldLatent.github.io) 同属 `WorldLatent` 账户，可视为官方占位入口。
+- 但 GitHub API 显示模型仓库 `size=0`，Contents API 返回 `This repository is empty.`，Commits API 返回 `Git Repository is empty.`；因此它不包含训练/推理代码、配置、许可证或权重，不能判为“已开源”。
+- 同日检索 Hugging Face 模型与数据集 API，均未发现 `WorldLatent` 官方模型权重或数据仓库；官方项目页也仍未给出下载入口。
+- 因此本笔记继续按“官方代码与权重尚未开源”处理，frontmatter 中 `code: null`、`code_commit: null`，不编造代码级张量入口。
 
 ## 数据与标注溯源
 

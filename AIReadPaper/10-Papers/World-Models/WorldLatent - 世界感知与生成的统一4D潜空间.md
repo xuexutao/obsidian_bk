@@ -19,7 +19,7 @@ tags:
   - Geometry
   - Plucker-Rays
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-12-07
 ---
 
 # WorldLatent：世界感知与生成的统一4D潜空间
@@ -37,7 +37,7 @@ updated: 2026-11-25
 | 模型规模 | WorldVAE 约 528M；最终 Any-to-4D 模型 14B；受控消融使用 1.3B |
 | 输入输出 | 17 帧、$512\times512$；输出 RGB、深度、相机射线，并由此恢复点图与相机轨迹 |
 | 训练数据 | 约 1.4M 个 17 帧片段，22 个来源；真实视频池 79.4%，带标注 3D/4D 池 20.6% |
-| 官方代码 | **截至 2026-11-25 未开源**；官方项目页只有视频与交互结果，未提供代码、配置、权重或处理后数据 |
+| 官方代码 | **截至 2026-12-07 未开源**；已出现官方同名占位仓库 [WorldLatent/WorldLatent](https://github.com/WorldLatent/WorldLatent)，但仓库 `size=0`、无文件与 commit；项目页仍未提供代码、配置、权重或处理后数据 |
 | 本地论文 | [paper.pdf](assets/WorldLatent%20-%20世界感知与生成的统一4D潜空间/sources/paper.pdf) |
 | 来源清单 | [sources.md](assets/WorldLatent%20-%20世界感知与生成的统一4D潜空间/sources.md) |
 
@@ -453,7 +453,7 @@ $R^2=0.96$ 说明 Wan RGB latent 可从 $z_{4d}$ 线性恢复，但正交补未�
 
 ### 8.9 开源与数据治理不足
 
-截至 2026-11-25，代码、权重、配置、训练清单和伪标签未开源。论文没有系统披露 22 个数据源的许可兼容、隐私过滤、去重、生成 caption 审核和伪标签偏差。对于 1.4M 多源视频与 14B 全参数训练，这既是复现问题，也是数据治理问题。
+截至 2026-12-07，作者同名账户已建立 [WorldLatent/WorldLatent](https://github.com/WorldLatent/WorldLatent) 占位仓库，但仓库仍为 `size=0`，没有文件或 commit；代码、权重、配置、训练清单和伪标签仍未开源。论文没有系统披露 22 个数据源的许可兼容、隐私过滤、去重、生成 caption 审核和伪标签偏差。对于 1.4M 多源视频与 14B 全参数训练，这既是复现问题，也是数据治理问题。
 
 ### 8.10 计算成本高且延迟未报告
 
@@ -469,7 +469,7 @@ $R^2=0.96$ 说明 Wan RGB latent 可从 $z_{4d}$ 线性恢复，但正交补未�
 |---|---|---|
 | 论文与补充材料 | 已公开 | 可还原总体架构、损失、数据比例与主要超参 |
 | 基座模型 Wan2.1 | 有公开版本 | 可搭建 1.3B/14B 起点，但论文内部分支与 Google TPU 实现未公开 |
-| WorldVAE / DPT Fusion | 未开源 | 最核心 tokenizer 无法逐层对齐 |
+| WorldVAE / DPT Fusion | 仅有空占位仓库，未开源 | 最核心 tokenizer 无法逐层对齐 |
 | 14B 权重 | 未开源 | 无法复核感知、生成和编辑结果 |
 | 训练数据配方 | 只公开比例 | 22 个来源需分别下载、授权、切片、去重与伪标注 |
 | DA3 伪标签 | 生成规则未公开 | 难以复现几何质量和数据过滤 |
@@ -526,4 +526,4 @@ WorldLatent 仍缺三类变量：对象身份与拓扑、动作和接触、长�
 - 官方 PDF：<https://arxiv.org/pdf/2611.31209>
 - 官方项目页：<https://worldlatent.github.io>
 - 本地来源、图片页码、开源核查和数据溯源详见 [sources.md](assets/WorldLatent%20-%20世界感知与生成的统一4D潜空间/sources.md)。
-- 截至 2026-11-25 未发现官方代码或权重，因此本文没有编造“代码级实现”章节；具体实现细节仅来自论文正文与 Supplementary。
+- 截至 2026-12-07 仅发现 [WorldLatent/WorldLatent](https://github.com/WorldLatent/WorldLatent) 官方空占位仓库，仍无代码或权重，因此本文没有编造“代码级实现”章节；具体实现细节仅来自论文正文与 Supplementary。
