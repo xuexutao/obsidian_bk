@@ -1,24 +1,27 @@
-# 来源记录 — π³: Permutation-Equivariant Visual Geometry Learning
+# Sources
 
-本文件记录撰写 `π³ - 置换等变视觉几何学习.md` 精读笔记所用到的原始材料与图片来源，便于溯源与复现。
+| 本地文件 | 材料类型 | 原始来源 | 论文位置 / 版本 | 获取日期 | 用途 |
+|---|---|---|---|---|---|
+| `sources/paper.pdf` | 官方论文 PDF | https://arxiv.org/pdf/2507.13347v3 | arXiv v3，ICLR 2026 版本 | 2026-12-10 | 正文、附录、公式与实验主来源 |
+| `sources/arxiv-source.tar` | 官方 arXiv 源码包 | https://arxiv.org/e-print/2507.13347v3 | v3 LaTeX、表格与矢量图 | 2026-12-10 | 核对公式/表格并提取完整 Figure |
+| `figures/01-teaser.png` | 论文总览图 | https://arxiv.org/pdf/2507.13347v3 | Figure 1, PDF p.1 | 2026-12-10 | 展示开放域静态/动态重建与总体能力 |
+| `figures/02-reference-frame-sensitivity.png` | 动机与问题图 | https://arxiv.org/pdf/2507.13347v3 | Figure 2, PDF p.2 | 2026-12-10 | 解释固定参考帧导致的性能波动 |
+| `figures/03-permutation-equivariant-architecture.png` | 架构图 | https://arxiv.org/pdf/2507.13347v3 | Figure 3, PDF p.4 | 2026-12-10 | 对比 reference token/embedding 与 π³ 无参考帧架构 |
+| `figures/04-multiview-reconstruction.png` | 定性实验图 | https://arxiv.org/pdf/2507.13347v3 | Figure 5, PDF p.8 | 2026-12-10 | 多视图重建定性对比 |
+| `figures/05-in-the-wild-reconstruction.png` | 泛化结果图 | https://arxiv.org/pdf/2507.13347v3 | Figure 7, PDF p.15 | 2026-12-10 | 开放域静态/动态场景重建对比 |
+| — | arXiv 摘要与 HTML | https://arxiv.org/abs/2507.13347 / https://arxiv.org/html/2507.13347v3 | v3 | 2026-12-10 | 元数据、可检索正文与附录交叉核对 |
+| — | 官方项目页 | https://yyfz.github.io/pi3/ | 当前页面 | 2026-12-10 | 作者、机构与能力概览 |
+| — | 官方 GitHub 主分支 | https://github.com/yyfz/Pi3 | commit `a65e87ee9fb84ee4fd7a15ff8d8a26d16119da99` | 2026-12-10 | 原始 Pi3/Pi3X 推理代码与 README |
+| — | 官方 GitHub training 分支 | https://github.com/yyfz/Pi3/tree/training | commit `97ae7a43296541859d3c55eae70481f561a6789f` | 2026-12-10 | 训练模型、损失、配置与数据加载代码 |
+| — | Pi3 官方权重 | https://huggingface.co/yyfz233/Pi3 | `model.safetensors` 3.83 GB；config `{decoder_size: large, pos_type: rope100}` | 2026-12-10 | 默认模型配置与权重大小 |
+| — | Pi3X 官方权重 | https://huggingface.co/yyfz233/Pi3X | 2025-12-28 工程更新 | 2026-12-10 | 区分论文原始 Pi3 与后续 Pi3X |
 
-## 官方材料
+## 代码与许可证
 
-| 材料 | 说明 | 本地路径 | 获取日期 |
-| --- | --- | --- | --- |
-| 论文 PDF | 官方 arXiv 版全文（ICLR 2026 camera-ready） | `sources/paper.pdf` | 2026-08-26 |
-| 原始链接 | arXiv: 2507.13347 | https://arxiv.org/abs/2507.13347 | 2026-08-26 |
+- 官方代码主分支采用 BSD 3-Clause，可商用；Pi3/Pi3X 模型权重采用 CC BY-NC 4.0，严格限制非商业研究/教育用途。
+- 本笔记的论文结论以原始 **Pi3** 为主。仓库默认推荐的 **Pi3X** 是论文之后的工程更新：卷积头减少网格伪影、支持相机/内参/深度条件、连续质量置信度与近似 metric scale，不应反向当成论文原模型能力。
+- 代码审计使用上述两个 commit；未把临时克隆仓库复制进 Obsidian，只记录可复查的官方 URL、commit 与关键文件入口。
 
-## 关键图来源（figures/）
+## 图片处理说明
 
-| 文件名 | 对应论文图 | 页码 | 用途 | 裁剪方式 |
-| --- | --- | --- | --- | --- |
-| `fig1_teaser.png` | Figure 1（teaser） | Page 1 | 说明"取消固定参考帧、置换等变"的核心主张 | 按页面图片块坐标裁剪（scan_figures.py 定位 + extract_figure.py，ZOOM=2.4） |
-| `fig3_architecture.png` | Figure 3（架构对比 Type A / Type B / π³） | Page 4 | 说明 π³ 如何通过去除参考帧实现置换等变 | 同上 |
-| `fig5_reconstruction.png` | Figure 5（多视图重建定性对比） | Page 8 | 展示重建质量对比 | 同上 |
-
-## 说明
-
-- 全文文本由 PyMuPDF 提取，用于方法、公式、实验数据（Table 1–7）与结论的精读。
-- 所有实验数值均直接取自论文 Table 1–7，未做二次加工。
-- 图片均从官方 PDF 整页按图像块坐标完整裁剪，未使用 PDF 内嵌碎片。
+图片均来自官方 arXiv v3 源码中的完整矢量 Figure，经高分辨率整图渲染；没有使用 PDF 内嵌碎片。正文路径相对笔记所在目录。旧文件名 `fig1_teaser.png`、`fig3_architecture.png`、`fig5_reconstruction.png` 是早期笔记遗留，本次笔记统一引用带顺序编号的新文件。

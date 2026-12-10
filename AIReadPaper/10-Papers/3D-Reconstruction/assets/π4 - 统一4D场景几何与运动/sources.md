@@ -5,10 +5,11 @@
 | 本地文件 | 类型 | 原始来源 | 版本/位置 | 获取日期 | 用途 |
 |---|---|---|---|---|---|
 | `sources/paper.pdf` | 官方论文 PDF | https://arxiv.org/pdf/2611.23144v1 | arXiv v1，25 页 | 2026-11-20 | 精读主来源 |
+| — | 独立补充材料 | https://arxiv.org/abs/2611.23144v1 | 未单独发布；附录已包含在 25 页 PDF 内 | 2026-12-10 | 无需额外下载 |
 | — | 项目页 | https://yyfz.github.io/pi4 | 交互式结果 | 2026-11-20 | 定性演示与项目链接 |
-| — | 官方代码 | https://github.com/yyfz/Pi4 | commit `32dfbea9ce6268ea17446208a804710df9475c32` | 2026-11-20 | 固定推理模型与 viewer |
-| — | 官方权重 | https://huggingface.co/yyfz233/Pi4 | `model.safetensors` | 2026-11-20 | 完整几何+运动权重 |
-| `sources/inference.md` | 官方说明 | https://github.com/yyfz/Pi4/blob/main/docs/inference.md | commit 同上 | 2026-11-20 | tensor contract、时间/显存与长序列说明 |
+| — | 官方代码 | https://github.com/yyfz/Pi4 | 最新核验 commit `b9f771f02c5d643523773a95c733e7ea2ba6c171` | 2026-12-10 | 固定推理模型与 viewer；相对初次审计提交，核心模型图未变 |
+| — | 官方权重 | https://huggingface.co/yyfz233/Pi4 | `model.safetensors` + `config.json` | 2026-12-10 | 完整几何+运动权重与 Hub 元数据 |
+| `sources/inference.md` | 官方说明 | https://github.com/yyfz/Pi4/blob/main/docs/inference.md | 与最新 commit 内容一致 | 2026-12-10 | tensor contract、时间/显存与长序列说明 |
 | `sources/code-license.txt` | 代码许可证 | https://github.com/yyfz/Pi4/blob/main/LICENSE | CC BY-NC 4.0 | 2026-11-20 | 使用边界 |
 | `sources/model-license.txt` | 权重许可证 | https://github.com/yyfz/Pi4/blob/main/LICENSE_MODEL | CC BY-NC 4.0 | 2026-11-20 | 使用边界 |
 
@@ -49,12 +50,14 @@
 
 **官方发布了完整推理图与完整权重，但没有发布训练代码。** 仓库文档明确写明：`This repository contains one fixed inference model, not a configurable training framework.` 因此可验证论文的 architecture、inference tensor flow、parameter packaging、输出坐标和 demo；不能复现训练 data mixture、loss weighting、progressive stages 或 Table 2–5 的训练结果。
 
+2026-12-10 复核最新 commit `b9f771f02c5d643523773a95c733e7ea2ba6c171`：相对初次审计 commit `32dfbea9ce6268ea17446208a804710df9475c32`，新增 `huggingface/model/config.json`，并让 `from_pretrained` 尝试下载该元数据以统计 Hub 下载量；旧 revision 或离线缓存没有该文件时会忽略 `EntryNotFoundError`。核心模型图、权重加载和推理张量流未变。
+
 ### 权重
 
 Hugging Face 仓库主要文件：
 
 - `model.safetensors`：1,995,767,812 bytes，F32，约 0.5B 参数；SHA256/LFS oid `fefacac1fb3d23d33c628c41f40d3ce3be98ca064c271948371805db7b5a0e69`。
-- 无独立 config：模型结构硬编码在 `Pi4.__init__()`，strict load；无额外 DINOv3/SAM2 checkpoint 下载。
+- `config.json` 仅含 `model_type: pi4`、`architecture: Pi4` 与 `weights_file: model.safetensors`，用于 Hugging Face 下载统计与发现；模型结构仍硬编码在 `Pi4.__init__()` 并 strict load，不是可训练/可缩放的架构配置，也无需额外 DINOv3/SAM2 checkpoint。
 
 ### 推荐运行环境
 
