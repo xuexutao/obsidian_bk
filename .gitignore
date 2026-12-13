@@ -4,4 +4,7 @@
 
 # 原始论文与参考材料 PDF 仅保留本地，不纳入 Git
 *.[pP][dD][fF]
+# PPTX 原文件通过 tools/sync_pptx.py 自动拆包增量存储到 assets/*_pptx/，原单文件不直接入库（避免超 95MB 限制）
+*.[pP][pP][tT][xX]
+~$*
 __pycache__/

@@ -143,6 +143,16 @@ def build_tree_and_lists(root):
     return tree, md_files, asset_map, docs_content
 
 if __name__ == '__main__':
+    import sys
+    from pathlib import Path
+    _tools_dir = os.path.join(os.path.dirname(VAULT_ROOT), 'tools')
+    if os.path.isdir(_tools_dir):
+        sys.path.insert(0, _tools_dir)
+        try:
+            import sync_pptx
+            sync_pptx.sync_all_pptx_in_dir(Path(VAULT_ROOT) / 'AIReadPaper')
+        except Exception:
+            pass
     tree, md_files, asset_map, docs_content = build_tree_and_lists(VAULT_ROOT)
     note_count = sum(1 for x in md_files if not x['isAssetDoc'])
     math_total = sum(x['mathCount'] for x in md_files)
