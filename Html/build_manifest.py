@@ -1,4 +1,5 @@
 import os
+import paper_catalog
 import json
 import re
 from datetime import datetime
@@ -10,8 +11,11 @@ OUTPUT_DOCS = os.path.join(_HERE, "vault-docs.js")
 
 IGNORE_DIRS = {'.git', '.obsidian', '.claude', '.neeko', '__pycache__', 'node_modules'}
 
+is_private = paper_catalog.is_private
+
 def parse_frontmatter_info(text):
     info = {'tags': []}
+    text = text.lstrip('\ufeff')
     if text.startswith('---\n') or text.startswith('---\r\n'):
         end_idx = text.find('\n---', 3)
         if end_idx != -1:
@@ -39,7 +43,7 @@ def parse_frontmatter_info(text):
                         info[k] = v
     return info
 
-def build_tree_and_lists(root):
+def build_tree_and_lists(root, *, public=False):
     md_files = []
     asset_map = {}
     docs_content = {}
@@ -51,12 +55,16 @@ def build_tree_and_lists(root):
                 continue
             full_path = os.path.join(dirpath, f)
             rel_path = os.path.relpath(full_path, root).replace('\\', '/')
+            if public and (os.path.islink(full_path) or '90-Archive' in rel_path.split('/')):
+                continue
             ext = os.path.splitext(f)[1].lower()
             if ext == '.md':
                 try:
                     stat = os.stat(full_path)
                     with open(full_path, 'r', encoding='utf-8', errors='ignore') as fp:
                         content = fp.read()
+                    if public and is_private(content):
+                        continue
                     docs_content[rel_path] = content
                     head = content[:2500]
                     fm = parse_frontmatter_info(head)
@@ -85,8 +93,9 @@ def build_tree_and_lists(root):
                         'mathCount': block_math + inline_math,
                         'isAssetDoc': is_asset_doc
                     })
-                except Exception as e:
-                    pass
+                except OSError:
+                    if public:
+                        raise
             elif ext in {'.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.pdf', '.bmp'}:
                 asset_map[rel_path] = rel_path
                 parts = rel_path.split('/')
@@ -140,6 +149,8 @@ def build_tree_and_lists(root):
                 break
             curr = os.path.dirname(curr).replace('\\', '/')
 
+    if not public:
+        paper_catalog.enrich(md_files, docs_content, parse_frontmatter_info)
     return tree, md_files, asset_map, docs_content
 
 if __name__ == '__main__':

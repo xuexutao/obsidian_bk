@@ -306,6 +306,9 @@ class VaultHTTPRequestHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path == "/api/answer":
+            self._answer()
+            return
         if parsed.path in ("/api/save", "/index.html/api/save"):
             self._handle_save_markdown()
             return
@@ -319,6 +322,27 @@ class VaultHTTPRequestHandler(SimpleHTTPRequestHandler):
             self._handle_reveal_finder()
             return
         self._send_json(404, {"ok": False, "error": "未知接口"})
+
+    def _answer(self) -> None:
+        # 仅接受本机阅读器主动发送的证据片段。没有远程模型或密钥。
+        origins = {f"http://{host}:{PORT}" for host in ("127.0.0.1", "localhost")}
+        if self.client_address[0] != "127.0.0.1" or self.headers.get("Origin") not in origins:
+            self._send_json(403, {"ok": False})
+            return
+        try:
+            if not 0 < int(self.headers.get("Content-Length", 0)) <= 32000:
+                raise ValueError()
+            prompt = self._read_json_body()["prompt"]
+            if not isinstance(prompt, str) or len(prompt) > 5000:
+                raise ValueError()
+            with tempfile.TemporaryDirectory() as tmp:
+                binary = Path(tmp) / "answer"
+                subprocess.run(["swiftc", "-parse-as-library", WORKSPACE_ROOT / "answer.swift", "-o", binary],
+                               check=True, capture_output=True, timeout=45)
+                result = subprocess.run([binary], input=prompt, text=True, capture_output=True, timeout=90, check=True)
+                self._send_json(200, {"ok": True, "answer": result.stdout.strip()})
+        except (KeyError, ValueError, TypeError, OSError, subprocess.SubprocessError):
+            self._send_json(503, {"ok": False, "error": "本机系统模型暂不可用"})
 
     def _handle_save_markdown(self) -> None:
         try:
@@ -334,6 +358,7 @@ class VaultHTTPRequestHandler(SimpleHTTPRequestHandler):
                 return
 
             atomic_write_bytes(full_path, content.encode("utf-8"))
+            invalidate_manifest_cache()
             st = full_path.stat()
             self._send_json(
                 200,

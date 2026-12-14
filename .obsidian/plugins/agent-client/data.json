@@ -110,6 +110,14 @@
   },
   "savedSessions": [
     {
+      "sessionId": "fe7309f9-f612-411a-ae5a-a72f22e059e5",
+      "agentId": "claude-code-acp",
+      "cwd": "/Users/eilonxtxue/Documents/hexo/obsidian_bk",
+      "title": "当前obsidian安装了哪些第三方插件呢",
+      "createdAt": "2026-12-14T07:03:31.280Z",
+      "updatedAt": "2026-12-14T07:03:31.282Z"
+    },
+    {
       "sessionId": "22f7b3c7-cf39-4f8e-9265-5f572772fcb3",
       "agentId": "claude-code-acp",
       "cwd": "/Users/eilonxtxue/Documents/hexo/obsidian_bk",
@@ -303,7 +311,7 @@
     }
   ],
   "lastUsedModels": {
-    "claude-code-acp": "default"
+    "claude-code-acp": "fable"
   },
   "lastUsedModes": {
     "claude-code-acp": "auto"
