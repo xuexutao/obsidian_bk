@@ -65,6 +65,13 @@ def build_tree_and_lists(root, *, public=False):
                         content = fp.read()
                     if public and is_private(content):
                         continue
+                    # 已删除或改名的 PPT 保留原 Markdown 备份，但不再显示在阅读器中。
+                    source = None
+                    ppt = re.search(r'^ppt-source: (".*")$', content[:512], re.M)
+                    if ppt and 'id="pptDeckToolbar"' in content[:4096]:
+                        source = json.loads(ppt.group(1))
+                        if not os.path.isfile(os.path.join(dirpath, source)):
+                            continue
                     docs_content[rel_path] = content
                     head = content[:2500]
                     fm = parse_frontmatter_info(head)
@@ -90,7 +97,8 @@ def build_tree_and_lists(root, *, public=False):
                         'arxiv': fm.get('arxiv', ''),
                         'year': fm.get('year', ''),
                         'status': fm.get('status', ''),
-                        'mathCount': block_math + inline_math,
+                        'mathCount': block_math + inline_math + content.count('class="ppt-math"'),
+                        **({'pptSource': source} if source and not public else {}),
                         'isAssetDoc': is_asset_doc
                     })
                 except OSError:
@@ -162,8 +170,8 @@ if __name__ == '__main__':
         try:
             import sync_pptx
             sync_pptx.sync_all_pptx_in_dir(Path(VAULT_ROOT) / 'AIReadPaper')
-        except Exception:
-            pass
+        except Exception as error:
+            raise RuntimeError('PPT 同步失败，保留原索引') from error
     tree, md_files, asset_map, docs_content = build_tree_and_lists(VAULT_ROOT)
     note_count = sum(1 for x in md_files if not x['isAssetDoc'])
     math_total = sum(x['mathCount'] for x in md_files)
