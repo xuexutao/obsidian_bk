@@ -23,6 +23,30 @@ updated: 2026-11-11
 
 # WorldMem：状态感知长期世界记忆
 
+> [!abstract]+ WorldMem · 状态感知长期世界记忆
+>
+> **先读**　[[Diffusion Forcing - 下一Token预测与全序列扩散|Diffusion Forcing]]（序列去噪）
+>
+> **对照阅读**　[[Context as Memory - 历史上下文驱动的场景记忆|Context as Memory]]（纯视场检索）
+>
+> **核心流程**
+>
+> ```text
+>  历史帧、位姿与时间戳
+>           ↓
+>      选取相关记忆
+>           ↓
+>  按相对状态做跨注意力
+>           ↓
+>      恢复重访画面
+> ```
+>
+> **关键证据**　笔记的 Minecraft 超窗口评测中，PSNR 从 17.32 升至 23.98，训练显存从 33 GB 增至 51 GB。
+>
+> **阅读重点**　同一地点的多个时间版本能检验时间戳的价值。记住变化与预测新事件要分开看。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#5.1 Minecraft 主结果|证据 §5.1]] · [[#7. 局限与批判性评价|局限 §7]] · [[#10. 代码级实现|实现 §10]]
+
 > **论文**：WorldMem: Long-term Consistent World Simulation with Memory  
 > **作者**：Zeqi Xiao, Yushi Lan, Yifan Zhou, Wenqi Ouyang, Shuai Yang, Yanhong Zeng, Xingang Pan  
 > **来源**：arXiv:2504.12369 v3，NeurIPS 2025，官方 PDF 共 19 页（v3 于 2026-01-01 更新）  

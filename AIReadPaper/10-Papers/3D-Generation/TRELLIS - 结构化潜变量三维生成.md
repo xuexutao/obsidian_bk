@@ -1,3 +1,28 @@
+> [!abstract]+ TRELLIS · 结构化潜变量三维生成
+>
+> **技术依赖**　[[DINOv2 - 无监督鲁棒视觉特征|DINOv2]]（多视图特征）
+>
+> **先读**　[[Flow Matching - 条件概率路径与连续生成|Flow Matching]]（流匹配） · [[3DGS - 实时辐射场渲染的三维高斯表示|3DGS]]（高斯输出）
+>
+> **核心流程**
+>
+> ```text
+>      图像或文本
+>           ↓
+>    先生成活跃体素
+>           ↓
+>  再生成局部特征 SLAT
+>          ├─ 网格
+>          ├─ 高斯
+>          └─ 辐射场
+> ```
+>
+> **阅读重点**　改变局部细节时可固定空间结构。缺失的部件则要回到第一阶段检查。
+>
+> **延伸阅读**　[[TRELLIS.2 - 原生几何与材质的紧凑三维潜变量生成|TRELLIS.2]]（系列后续） · [[MorphAny3D - 结构化潜变量跨类别三维形变|MorphAny3D]]（结构化潜变量） · [[SymTRELLIS - 对称约束的体素潜变量三维生成|SymTRELLIS]]（生成骨干）
+>
+> **按需跳读**　[[#3. Pipeline / Architecture + I/O 数据流|方法 §3]] · [[#4. 实验与关键信息|实验 §4]]
+
 本版基于官方原版论文 **Structured 3D Latents for Scalable and Versatile 3D Generation** 覆盖重写，不再沿用早期公众号/README 层面的简化整理。重点补足 SLAT 表示、两阶段生成、Rectified Flow Transformer、编辑能力，以及论文中的实验细节与对比结论。
 
 ## 一句话结论

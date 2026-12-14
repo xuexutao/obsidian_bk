@@ -1,3 +1,23 @@
+> [!abstract]+ ChordEdit · 单步低能量图像编辑
+>
+> **先读**　[[Flow Matching - 条件概率路径与连续生成|Flow Matching]]（传输路径）
+>
+> **核心流程**
+>
+> ```text
+>     原图与编辑指令
+>           ↓
+>  沿时间窗平滑传输方向
+>           ↓
+>     估计低能量位移
+>           ↓
+>     单步生成编辑图
+> ```
+>
+> **阅读重点**　同时检查指令要求的变化与背景保真度，避免把改动过小当作保真。
+>
+> **按需跳读**　[[#Pipeline / Architecture + I/O data flow|方法]] · [[#Experiments and key findings|实验]] · [[#Limitations and caution points|局限]]
+
 **Quick verdict**
 
 - **Paper:** ChordEdit: One-Step Low-Energy Transport for Image Editing

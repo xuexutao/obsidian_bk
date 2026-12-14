@@ -22,6 +22,26 @@ updated: 2026-08-27
 
 # VPP：预测性视觉表征驱动的通用机器人策略
 
+> [!abstract]+ VPP · 预测性视觉表征的通用机器人策略
+>
+> **技术依赖**　[[Stable Video Diffusion - 大规模潜视频扩散模型|Stable Video Diffusion]]（视频特征）
+>
+> **核心流程**
+>
+> ```text
+>            当前画面
+>               ↓
+>  视频扩散模型单步提取预测特征
+>               ↓
+>         聚合成控制条件
+>               ↓
+>        扩散策略生成动作
+> ```
+>
+> **阅读重点**　取中间特征可以省去完整视频采样，需检验这些特征是否含有对操作有用的未来信息。
+>
+> **按需跳读**　[[#3.1 总体框架|方法 §3.1]] · [[#5. 实验结果|实验 §5]] · [[#5.4 泛化、效率与失败案例|局限 §5.4]]
+
 ## 基本信息
 
 - **作者**：Yucheng Hu*、Yanjiang Guo*、Pengchao Wang、Xiaoyu Chen、Yen-Jen Wang、Jianke Zhang、Koushil Sreenath、Chaochao Lu、Jianyu Chen（* 共同一作）

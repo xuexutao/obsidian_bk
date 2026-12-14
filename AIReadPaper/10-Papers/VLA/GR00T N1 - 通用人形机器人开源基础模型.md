@@ -14,6 +14,26 @@ updated: 2026-08-27
 
 # GR00T N1：通用人形机器人开源基础模型
 
+> [!abstract]+ GR00T N1 · 通用人形机器人开源基础模型
+>
+> **先读**　[[Flow Matching - 条件概率路径与连续生成|Flow Matching]]（动作流） · [[DiT - 可扩展扩散Transformer|DiT]]（去噪骨干）
+>
+> **核心流程**
+>
+> ```text
+>     视觉语言输入
+>          ↓
+>     慢速语义推理
+>          ↓
+>  快速流匹配动作专家
+>          ↓
+>   人形机器人动作块
+> ```
+>
+> **阅读重点**　部署时分别量语义刷新频率和动作输出频率，慢分支不必每步重算。
+>
+> **按需跳读**　[[#3.1 总体框架：双系统 + latent action 衔接|方法 §3.1]] · [[#5. 实验结果|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **作者**：NVIDIA GR00T 团队（模型训练由 Scott Reed、Ruijie Zheng、Guanzhi Wang、Johan Bjorck 等牵头；研究负责人 Linxi "Jim" Fan、Yuke Zhu）

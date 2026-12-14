@@ -22,6 +22,26 @@ updated: 2026-10-24
 
 # Contrastive Generation I：拉-推梯度统一少步生成器训练
 
+> [!abstract]+ Contrastive Generation I · 拉推梯度统一少步生成器训练
+>
+> **先读**　[[DMD - 分布匹配蒸馏一步图像生成|DMD]]（分布匹配） · [[Flow Matching - 条件概率路径与连续生成|Flow Matching]]（速度回归）
+>
+> **核心流程**
+>
+> ```text
+>        少步生成目标
+>             ↓
+>     拆分拉近与推离梯度
+>             ↓
+>  比较不同目标的权重和采样
+>             ↓
+>        分析更新方向
+> ```
+>
+> **阅读重点**　这是一篇研究博客。梯度形式相似还需对照采样分布和权重才能判断等价性。
+>
+> **按需跳读**　[[#3. 拉-推梯度的统一形式|方法 §3]] · [[#6. 实验结果|实验 §6]] · [[#7. 局限与评价|局限 §7]]
+
 ## 基本信息
 
 - **完整标题**：Contrastive Generation I: Training a Few-Step Generator by Pulling and Pushing Its Samples

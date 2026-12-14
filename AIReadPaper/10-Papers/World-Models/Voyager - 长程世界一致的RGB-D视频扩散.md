@@ -22,6 +22,28 @@ updated: 2026-10-26
 
 # Voyager：长程世界一致的 RGB-D 视频扩散
 
+> [!abstract]+ Voyager · 长程世界一致的RGB-D视频扩散
+>
+> **先读**　[[GEN3C - 三维感知的世界一致视频生成|GEN3C]]（几何缓存）
+>
+> **核心流程**
+>
+> ```text
+>      残缺颜色与深度投影
+>               ↓
+>  视频模型联合补全 RGB 和深度
+>               ↓
+>         更新三维缓存
+>               ↓
+>           继续探索
+> ```
+>
+> **关键证据**　相比 FlexWorld，PSNR 高 0.47 dB，LPIPS 只相差 0.004，需结合轨迹和可视化判断差别。
+>
+> **阅读重点**　对比只输入颜色与加入深度，检查遮挡边缘的错误穿透是否减少。
+>
+> **按需跳读**　[[#3.1 总体框架|方法 §3.1]] · [[#5.1 主要定量结果|证据 §5.1]] · [[#5.4 泛化、效率与失败案例|局限 §5.4]] · [[#8. 复现与实践建议|复现 §8]]
+
 ## 基本信息
 
 - **正式标题**：*Voyager: Long-Range and World-Consistent Video Diffusion for Explorable 3D Scene Generation*（开源名 HunyuanWorld-Voyager）

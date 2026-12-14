@@ -21,6 +21,26 @@ updated: 2026-10-21
 
 # RT-Trajectory：轨迹草图条件任务泛化
 
+> [!abstract]+ RT-Trajectory · 轨迹草图条件任务泛化
+>
+> **先读**　[[RT-1 - 大规模真实机器人控制的Robotics Transformer|RT-1]]（控制基线）
+>
+> **核心流程**
+>
+> ```text
+>               末端轨迹
+>                  ↓
+>  投影为含高度、时间和夹爪信息的草图
+>                  ↓
+>             结合场景图像
+>                  ↓
+>               生成动作
+> ```
+>
+> **阅读重点**　草图把路径直接告诉模型，比较时要注明测试阶段额外提供的条件。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#5. 实验结果与消融|实验 §5]] · [[#6.2 对 RT-2 局限的直接回应|局限 §6.2]]
+
 ## 基本信息
 
 - **作者**：Jiayuan Gu、Sean Kirmani、Paul Wohlhart、Yao Lu、Montserrat Gonzalez Arenas、Kanishka Rao、Wenhao Yu、Chuyuan Fu、Keerthana Gopalakrishnan、Zhuo Xu、Priya Sundaresan、Peng Xu、Hao Su、Karol Hausman、Chelsea Finn、Quan Vuong、Ted Xiao

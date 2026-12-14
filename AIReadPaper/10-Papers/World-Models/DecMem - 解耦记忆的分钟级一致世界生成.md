@@ -20,6 +20,28 @@ updated: 2026-10-16
 
 # DecMem：解耦记忆的分钟级一致世界生成
 
+> [!abstract]+ DecMem · 解耦记忆的分钟级一致世界生成
+>
+> **先读**　[[Transformer - 自注意力与序列建模|Transformer]]（注意力机制）
+>
+> **对照阅读**　[[FramePack - 固定上下文预算的长视频生成|FramePack]]（固定预算）
+>
+> **核心流程**
+>
+> ```text
+>         长历史
+>           ↓
+>  按块筛选稀疏全局记忆
+>           ↓
+>   与近期细节分开处理
+>           ↓
+>      生成后续片段
+> ```
+>
+> **阅读重点**　固定可读 token 数，比较选择相关历史和均匀截取历史的差异。
+>
+> **按需跳读**　[[#3. 核心方法：Sparse Global + Anchored Local|方法 §3]] · [[#5. 实验结果|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **正式题名**：DecMem: Towards Minute-Long Consistent World Generation with Decoupled Memory

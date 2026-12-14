@@ -16,6 +16,28 @@ updated: 2026-09-03
 
 # V-JEPA 2：自监督视频世界模型的理解、预测与规划
 
+> [!abstract]+ V-JEPA 2 · 自监督视频世界模型的理解预测与规划
+>
+> **系列脉络**　[[V-JEPA - 视频潜空间预测表征学习|V-JEPA]]（视频表征）
+>
+> **核心流程**
+>
+> ```text
+>      大规模视频与图像
+>             ↓
+>      扩大掩码特征预测
+>             ↓
+>  加入动作条件学习状态转移
+>             ↓
+>       按目标规划操作
+> ```
+>
+> **阅读重点**　理解基准和机器人规划对应不同训练阶段，使用模型前核对是否带动作预测器。
+>
+> **延伸阅读**　[[V-JEPA 2.1 - 视频稠密特征自监督学习|V-JEPA 2.1]]（系列后续） · [[What-Where-How - 视频基础模型时空表征探针|What-Where-How]]（受测视频表征） · [[Copper-Policy - 紧凑世界表征驱动的鲁棒机器人操作|Copper-Policy]]（冻结视频编码） · [[VL-JEPA - 语义嵌入预测式视觉语言模型|VL-JEPA]]（冻结视觉骨干）
+>
+> **按需跳读**　[[#3.1 总体框架|方法 §3.1]] · [[#3.4 Scaling Ingredients（核心消融）|实验 §3.4]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **作者**：Mahmoud Assran*、Adrien Bardes*、David Fan*、Quentin Garrido*、Russell Howes*、Mojtaba Komeili*、Matthew Muckley*、Ammar Rizvi*、Claire Roberts*、Koustuv Sinha*、Artem Zholus*、Sergio Arnaud*、Abha Gejji*、Ada Martin*、Francois Robert Hogan*、Daniel Dugas、Piotr Bojanowski、Vasil Khalidov、Patrick Labatut、Francisco Massa、Marc Szafraniec、Kapil Krishnakumar、Yong Li、Xiaodong Ma、Sarath Chandar、Franziska Meier*、Yann LeCun*、Michael Rabbat*、Nicolas Ballas*（* 核心团队，通讯作者 Nicolas Ballas、Michael Rabbat）

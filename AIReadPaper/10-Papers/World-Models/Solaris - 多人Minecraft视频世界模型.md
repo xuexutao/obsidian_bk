@@ -20,6 +20,28 @@ updated: 2026-09-04
 
 # Solaris：多人 Minecraft 视频世界模型
 
+> [!abstract]+ Solaris · 多人Minecraft视频世界模型
+>
+> **技术依赖**　[[Self-Forcing - 弥合自回归视频扩散的训练推理鸿沟|Self-Forcing]]（自生成训练）
+>
+> **对照阅读**　[[OASIS - Transformer中的实时开放世界|OASIS]]（单人视角）
+>
+> **核心流程**
+>
+> ```text
+>   同步双人视角与操作
+>           ↓
+>  跨玩家注意力交换信息
+>           ↓
+>    联合预测两路画面
+>           ↓
+>     长程自回放训练
+> ```
+>
+> **阅读重点**　让一名玩家改变物体，再看另一名玩家是否观察到相同变化。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#5. 实验结果|实验 §5]] · [[#5.1 定性长序列与失败案例|局限 §5.1]]
+
 ## 基本信息
 
 - **作者**：Georgy Savva、Oscar Michel、Daohan Lu、Suppakit Waiwitlikhit、Timothy Meehan、Dhairya Mishra、Srivats Poddar、Jack Lu、Saining Xie

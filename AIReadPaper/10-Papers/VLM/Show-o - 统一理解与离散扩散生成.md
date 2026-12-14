@@ -22,6 +22,28 @@ updated: 2026-10-16
 
 # Show-o：统一理解与离散扩散生成
 
+> [!abstract]+ Show-o · 统一理解与离散扩散生成
+>
+> **先读**　[[Chameleon - 图文早期融合基础模型|Chameleon]]（图文离散化）
+>
+> **核心流程**
+>
+> ```text
+>    文本与离散图像码
+>           ↓
+>     文字因果注意力
+>           ＋
+>    图像块内全注意力
+>           ↓
+>  逐词预测与并行去掩码
+>           ↓
+>        交错生成
+> ```
+>
+> **阅读重点**　并行去噪减少生成轮数，最终细节仍受图像码本的重建质量限制。
+>
+> **按需跳读**　[[#4. Omni-Attention：因果跨块，图像块内 full attention|方法 §4]] · [[#8. 结果与消融|实验 §8]] · [[#10. 局限与失败模式|局限 §10]]
+
 ## 0. 基本信息与阅读边界
 
 - **作者**：Jinheng Xie、Weijia Mao、Zechen Bai、David Junhao Zhang、Weihao Wang、Kevin Qinghong Lin、Yuchao Gu、Zhijie Chen、Zhenheng Yang、Mike Zheng Shou

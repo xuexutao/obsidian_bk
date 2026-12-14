@@ -17,6 +17,30 @@ updated: 2026-10-15
 
 # Context as Memory：历史上下文驱动的场景记忆
 
+> [!abstract]+ Context as Memory · 历史上下文驱动的场景记忆
+>
+> **先读**　[[DiT - 可扩展扩散Transformer|DiT]]（视频去噪）
+>
+> **对照阅读**　[[VMem - Surfel索引视图记忆|VMem]]（表面检索）
+>
+> **核心流程**
+>
+> ```text
+>  历史 RGB 帧与相机轨迹
+>            ↓
+>   按视场重叠检索旧帧
+>            ↓
+>     拼入时间上下文
+>            ↓
+>      补全回访画面
+> ```
+>
+> **关键证据**　随机检索的 GT PSNR 为 17.70，按视场并去掉相邻冗余后达到 20.11，再加远程规则只到 20.22。
+>
+> **阅读重点**　隔墙时视野范围可能相交却看不到同一表面，正好检验纯相机检索的局限。
+>
+> **按需跳读**　[[#3.2 检索依据：相机视场共视|方法 §3.2]] · [[#8.2 检索策略|证据 §8.2]] · [[#9. 局限、Future Work 与复现成本|局限 §9]]
+
 ## 基本信息
 
 - **作者**：Jiwen Yu、Jianhong Bai、Yiran Qin、Quande Liu、Xintao Wang、Pengfei Wan、Di Zhang、Xihui Liu

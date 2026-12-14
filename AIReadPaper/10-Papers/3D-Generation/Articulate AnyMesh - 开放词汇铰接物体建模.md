@@ -20,6 +20,28 @@ updated: 2026-10-23
 
 # Articulate AnyMesh：开放词汇铰接物体建模
 
+> [!abstract]+ Articulate AnyMesh · 开放词汇铰接物体建模
+>
+> **基础概念**　PartSlip++ 部件分割、GPT-4o 视觉选点
+>
+> **对照阅读**　[[Particulate - 前馈式三维物体铰接|Particulate]]（前馈关节估计）
+>
+> **核心流程**
+>
+> ```text
+>          静态网格
+>             ↓
+>        开放词汇分割
+>             ↓
+>  投影候选连接点给视觉模型
+>             ↓
+>    确定关节轴与滑动方向
+> ```
+>
+> **阅读重点**　先检查部件边界。连接处漏分会让正确的轴根本进不了候选集。
+>
+> **按需跳读**　[[#3.1 总体框架|方法 §3.1]] · [[#5. 实验结果|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **论文全称**：Articulate AnyMesh: Open-Vocabulary 3D Articulated Objects Modeling（CoRL 2025）

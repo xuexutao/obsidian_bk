@@ -16,6 +16,28 @@ updated: 2026-10-15
 
 # FramePack：固定上下文预算的长视频生成
 
+> [!abstract]+ FramePack · 固定上下文预算的长视频生成
+>
+> **基础概念**　可变压缩率的历史帧编码
+>
+> **对照阅读**　[[Context as Memory - 历史上下文驱动的场景记忆|Context as Memory]]（按视角检索）
+>
+> **核心流程**
+>
+> ```text
+>           历史帧
+>             ↓
+>  按远近和重要性分配压缩率
+>             ↓
+>      打包进固定上下文
+>             ↓
+>       预测下一段视频
+> ```
+>
+> **阅读重点**　固定的是模型每次读取的预算，远期细节仍会随压缩而流失。
+>
+> **按需跳读**　[[#4. Frame Context Packing 机制|方法 §4]] · [[#7. 主要定量与消融结果|实验 §7]] · [[#7.3 证据边界|局限 §7.3]]
+
 ## 基本信息
 
 - **作者**：Lvmin Zhang、Shengqu Cai、Muyang Li、Gordon Wetzstein、Maneesh Agrawala

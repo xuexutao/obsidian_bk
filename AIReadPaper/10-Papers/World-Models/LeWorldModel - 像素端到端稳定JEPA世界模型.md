@@ -1,3 +1,27 @@
+> [!abstract]+ LeWorldModel · 像素端到端稳定JEPA世界模型
+>
+> **方法来源**　[[LeJEPA - 无启发式高斯正则自监督学习|LeJEPA（高斯正则）]]（高斯正则）
+>
+> **对照阅读**　[[DINO-WM - 预训练视觉特征上的零样本规划|DINO-WM]]（冻结编码器）
+>
+> **核心流程**
+>
+> ```text
+>          像素与动作
+>              ↓
+>          端到端编码
+>              ↓
+>  预测下一时刻嵌入并约束分布
+>              ↓
+>       在潜空间搜索动作
+> ```
+>
+> **阅读重点**　把编码器训练成本和规划时每条候选的推演成本分开，才能解释加速来源。
+>
+> **延伸阅读**　[[Flow-JEPA - 流匹配的鲁棒JEPA潜动力学|Flow-JEPA]]（系列后续）
+>
+> **按需跳读**　[[#3. Pipeline / Architecture + I/O 数据流|方法 §3]] · [[#4. 实验与关键信息|实验 §4]]
+
 **核心判断：** LeWorldModel（LeWM）把 JEPA world model 从“能训起来但很脆”推进到“从像素端到端稳定训练且足够轻量”。它只保留 next-embedding prediction + SIGReg 两项损失，不依赖 stop-gradient、EMA、预训练 encoder 或奖励/重建监督，在 15M 参数、单卡数小时训练的条件下就能完成 reward-free latent planning，并拿到最高 48× 的规划速度优势。
 
 - **论文：** [LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels](https://arxiv.org/abs/2603.19312)

@@ -21,6 +21,28 @@ updated: 2026-10-21
 
 # AutoRT：基础模型编排机器人数据收集
 
+> [!abstract]+ AutoRT · 基础模型编排机器人数据收集
+>
+> **技术依赖**　[[RT-1 - 大规模真实机器人控制的Robotics Transformer|RT-1]]（采集策略） · [[RT-2 - Web知识迁移视觉语言动作模型|RT-2]]（采集策略）
+>
+> **对照阅读**　[[DROID - 大规模野外机器人操控数据集|DROID]]（多场景采集）
+>
+> **核心流程**
+>
+> ```text
+>        机器人观测
+>            ↓
+>     视觉模型理解场景
+>            ↓
+>  语言模型提议并筛选任务
+>            ↓
+>     调度策略收集轨迹
+> ```
+>
+> **阅读重点**　采集效率要同时看人工监管负担、成功轨迹数和真实任务多样性。
+>
+> **按需跳读**　[[#3.1 总体架构|方法 §3.1]] · [[#5. 实验结果、消融与失败|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **作者**：Michael Ahn、Debidatta Dwibedi、Chelsea Finn、Montserrat Gonzalez Arenas、Keerthana Gopalakrishnan、Karol Hausman、Brian Ichter、Alex Irpan、Nikhil Joshi、Ryan Julian、Sean Kirmani、Sergey Levine、Dorsa Sadigh、Pannag Sanketi、Pierre Sermanet、Quan Vuong、Fei Xia、Ted Xiao、Peng Xu、Zhuo Xu 等

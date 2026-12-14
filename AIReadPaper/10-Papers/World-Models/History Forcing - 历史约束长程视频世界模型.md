@@ -24,6 +24,32 @@ updated: 2026-11-13
 
 # History Forcing：用历史差分约束长程视频世界模型
 
+> [!abstract]+ History Forcing · 历史约束长程视频世界模型
+>
+> **技术依赖**　[[Wan2.1 - 开源大规模视频生成基础模型|Wan2.1]]（长视频实验） · [[DreamX-World 1.0 - 长程记忆与实时交互世界模型|DreamX-World 1.0]]（离屏实验）
+>
+> **先读**　[[Self-Forcing - 弥合自回归视频扩散的训练推理鸿沟|Self-Forcing]]（自身历史）
+>
+> **对照阅读**　[[CausVid - 从慢双向到快自回归视频扩散蒸馏|CausVid]]（双向教师）
+>
+> **核心流程**
+>
+> ```text
+>          学生生成历史
+>               ↓
+>  比较因果教师有无历史时的预测
+>               ↓
+>     把历史增量加入双向监督
+>               ↓
+>         蒸馏长程生成器
+> ```
+>
+> **关键证据**　只保留开头几帧容易丢掉中间发生的变化，连续较早片段更有利于保持身份与布局。
+>
+> **阅读重点**　关注额外历史带来的修正量，检验能否保留双向教师的单段画质。
+>
+> **按需跳读**　[[#3.1 总体框架：rollout、contrast、target correction|方法 §3.1]] · [[#5.6 历史构造消融|证据 §5.6]] · [[#7. 局限与批判性评价|局限 §7]] · [[#10. 代码级实现|实现 §10]]
+
 ## 基本信息
 
 - **作者**：Hangyi Kuang、Chengzhi Wang、Yefei He、Weijie Wang、Yuke Zhao、Zhuokun Chen、Zisu Huang、Yifan Yang、Xiaoxuan He、Feng Chen、Bohan Zhuang

@@ -22,6 +22,30 @@ updated: 2026-10-16
 
 # Janus：解耦视觉编码的理解生成统一模型
 
+> [!abstract]+ Janus · 解耦视觉编码的理解生成统一模型
+>
+> **基础概念**　SigLIP 理解特征与离散生成码
+>
+> **对照阅读**　[[Chameleon - 图文早期融合基础模型|Chameleon]]（统一视觉码）
+>
+> **核心流程**
+>
+> ```text
+>       图像理解特征
+>            或
+>        生成视觉码
+>            ↓
+>  分别适配到共享语言模型
+>            ↓
+>     预测文本或图像码
+>            ↓
+>        按任务解码
+> ```
+>
+> **阅读重点**　理解需要语义不变性，重建需要局部细节。双入口允许分开优化。
+>
+> **按需跳读**　[[#3. 总体架构：双入口、双 adaptor、共享 LLM、双 head|方法 §3]] · [[#6. 实验结果|实验 §6]] · [[#9. 局限与批判性思考|局限 §9]]
+
 ## 0. 基本信息
 
 - **作者：** Chengyue Wu、Xiaokang Chen、Zhiyu Wu、Yiyang Ma、Xingchao Liu、Zizheng Pan、Wen Liu、Zhenda Xie、Xingkai Yu、Chong Ruan、Ping Luo

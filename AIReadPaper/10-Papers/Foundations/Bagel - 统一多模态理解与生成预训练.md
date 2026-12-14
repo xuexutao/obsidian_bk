@@ -16,6 +16,32 @@ updated: 2026-08-27
 
 # BAGEL：统一多模态理解与生成的涌现式预训练
 
+> [!abstract]+ Bagel · 统一多模态理解与生成预训练
+>
+> **先读**　[[Flow Matching - 条件概率路径与连续生成|Flow Matching]]（速度预测）
+>
+> **对照阅读**　[[Transfusion - 语言建模与扩散统一Transformer|Transfusion]]（混合训练）
+>
+> **核心流程**
+>
+> ```text
+>          交错图文
+>             ↓
+>  理解特征与生成潜变量分流
+>             ↓
+>       专家共享上下文
+>             ↓
+>       生成文字或图像
+> ```
+>
+> **关键证据**　把生成和理解样本之比从 1∶1 提到 4∶1，生成损失继续下降。选择比例时还要核对理解损失。
+>
+> **阅读重点**　检查编辑前后的物体身份，判断理解特征能否被生成分支有效利用。
+>
+> **延伸阅读**　[[BagelVLA - 交错式视觉语言动作生成|BagelVLA]]（统一生成骨干） · [[SenseNova-SI - 空间智能多模态基础模型|SenseNova-SI]]（受测骨干）
+>
+> **按需跳读**　[[#3.1 总体框架|方法 §3.1]] · [[#4.4 关键超参消融：采样比例与学习率|证据 §4.4]] · [[#5.5 世界建模与失败案例|局限 §5.5]] · [[#8. 复现与实践建议|复现 §8]]
+
 ## 基本信息
 
 - **作者**：Chaorui Deng*、Deyao Zhu*、Kunchang Li*、Chenhui Gou*、Feng Li*、Zeyu Wang、Shu Zhong、Weihao Yu、Xiaonan Nie、Ziang Song、Guang Shi（通讯）、Haoqi Fan（项目负责人）等（* 共同一作）

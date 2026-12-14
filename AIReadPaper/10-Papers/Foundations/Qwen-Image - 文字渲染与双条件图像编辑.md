@@ -24,6 +24,32 @@ updated: 2026-11-06
 
 # Qwen-Image：复杂文字渲染与语义—外观双条件图像编辑
 
+> [!abstract]+ Qwen-Image · 文字渲染与双条件图像编辑
+>
+> **技术依赖**　[[Qwen2.5-VL - 文档视频与视觉智能体|Qwen2.5-VL]]（文本与视觉条件）
+>
+> **先读**　[[VAE - 变分推断与重参数化生成模型|VAE]]（图像压缩）
+>
+> **核心流程**
+>
+> ```text
+>    提示或编辑参考图
+>           ↓
+>  逐词语义与字形潜变量
+>           ↓
+>      双流扩散建模
+>           ↓
+>     生成或编辑图像
+> ```
+>
+> **关键证据**　GenEval 从监督微调的 0.87 提高到强化学习后的 0.91，复杂指令还需另看 TIIF。
+>
+> **阅读重点**　检验文字能力时分别统计拼写、布局和编辑区域之外的保真度。
+>
+> **延伸阅读**　[[DuoMatching - 联合边缘分布匹配的少步视频生成|DuoMatching]]（图像教师）
+>
+> **按需跳读**　[[#3.1 总体框架：Qwen2.5-VL + Qwen-Image VAE + 20B MMDiT|方法 §3.1]] · [[#5. 实验结果|证据 §5]] · [[#7. 局限与批判性评价|局限 §7]] · [[#4.3 预训练课程与系统工程|实现 §4.3]]
+
 ## 基本信息
 
 - **作者 / 团队**：Qwen Team；核心贡献者包括 Chenfei Wu、Jiahao Li、Jingren Zhou、Junyang Lin、Kaiyuan Gao、Kun Yan、Shengming Yin、Shuai Bai、Xiao Xu、Yilei Chen、Yuxiang Chen、Zecheng Tang、Zekai Zhang、Zhengyi Wang 等。

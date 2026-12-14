@@ -22,6 +22,28 @@ updated: 2026-10-16
 
 # Phi-4 Reasoning Vision：紧凑型多模态推理
 
+> [!abstract]+ Phi-4 Reasoning Vision · 紧凑型多模态推理
+>
+> **基础概念**　SigLIP-2、投影层与 Phi-4 推理模型
+>
+> **对照阅读**　[[Kimi-VL - 高效多模态MoE与长思考|Kimi-VL]]（视觉推理）
+>
+> **核心流程**
+>
+> ```text
+>         图像与问题
+>             ↓
+>    SigLIP-2 编码并投影
+>             ↓
+>  紧凑推理模型结合文字证据
+>             ↓
+>          生成答案
+> ```
+>
+> **阅读重点**　先查视觉输入的实际分辨率，再判断错误出在小字识别还是推理。
+>
+> **按需跳读**　[[#2. 架构：动态分辨率中期融合|方法 §2]] · [[#6. 结果、效率与消融|实验 §6]] · [[#8. 局限与批判性思考|局限 §8]]
+
 ## 基本信息
 
 - **作者：** Jyoti Aneja、Michael Harrison、Neel Joshi、Tyler LaBonte、John Langford、Eduardo Salinas

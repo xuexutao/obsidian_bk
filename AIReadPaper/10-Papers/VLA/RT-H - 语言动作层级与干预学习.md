@@ -21,6 +21,26 @@ updated: 2026-10-21
 
 # RT-H：语言动作层级与干预学习
 
+> [!abstract]+ RT-H · 语言动作层级与干预学习
+>
+> **先读**　[[RT-2 - Web知识迁移视觉语言动作模型|RT-2]]（动作符号）
+>
+> **核心流程**
+>
+> ```text
+>         任务指令
+>            ↓
+>  预测短语描述下一步运动
+>            ↓
+>      按短语解码动作
+>            ↓
+>     允许人用语言干预
+> ```
+>
+> **阅读重点**　纠正中间运动短语后检查执行是否改变，可以定位高层理解错误。
+>
+> **按需跳读**　[[#3.1 总体架构与纠正闭环|方法 §3.1]] · [[#5. 实验结果与消融|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **作者**：Suneel Belkhale、Tianli Ding、Ted Xiao、Pierre Sermanet、Quan Vuong、Jonathan Tompson、Yevgen Chebotar、Debidatta Dwibedi、Dorsa Sadigh

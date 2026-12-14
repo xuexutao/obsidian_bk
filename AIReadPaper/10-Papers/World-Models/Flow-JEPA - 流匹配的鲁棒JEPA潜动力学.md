@@ -21,6 +21,28 @@ updated: 2026-10-15
 
 # Flow-JEPA：流匹配的鲁棒 JEPA 潜动力学
 
+> [!abstract]+ Flow-JEPA · 流匹配的鲁棒JEPA潜动力学
+>
+> **系列脉络**　[[LeWorldModel - 像素端到端稳定JEPA世界模型|LeWorldModel]]（潜动力学）
+>
+> **技术依赖**　[[Flow Matching - 条件概率路径与连续生成|Flow Matching]]（条件流）
+>
+> **核心流程**
+>
+> ```text
+>      当前潜状态和动作
+>             ↓
+>  建立整段未来的条件速度场
+>             ↓
+>       联合采样潜轨迹
+>             ↓
+>       用于预测或规划
+> ```
+>
+> **阅读重点**　对比分步递推的误差累积和整段采样的计算代价，尤其关注多种可能未来。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#5. 实验结果|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **论文**：Flow-JEPA: Robust Latent Dynamics for JEPA World Models via Flow Matching

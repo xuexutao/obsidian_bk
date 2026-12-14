@@ -1,3 +1,25 @@
+> [!abstract]+ VLM³ · 原生三维学习的视觉语言模型
+>
+> **技术依赖**　[[Qwen3-VL - 长上下文视觉推理与智能体|Qwen3-VL]]（模型底座）
+>
+> **对照阅读**　[[Qwen-3D - 通用三维空间理解模型|Qwen-3D]]（显式三维提升）
+>
+> **核心流程**
+>
+> ```text
+>     图像与焦距信息
+>           ↓
+>      统一相机尺度
+>           ↓
+>   将坐标归一化成文本
+>           ↓
+>  预测深度、匹配与位姿
+> ```
+>
+> **阅读重点**　以像素和三维距离分别评估坐标误差，文本量化的代价随分辨率变化。
+>
+> **按需跳读**　[[#3. Pipeline / Architecture + I/O 数据流|方法 §3]] · [[#4. 实验与关键信息|实验 §4]]
+
 ## 1. 背景
 
 这篇小红书笔记的正文因站点风控未能完整提取，我根据标题线索 **“VLM 是天生的 3D 学习者”** 追溯到了对应的官方论文 **[VLM³: Vision Language Models Are Native 3D Learners](https://arxiv.org/abs/2605.30561)** 与官方代码仓库 **[facebookresearch/VLM3](https://github.com/facebookresearch/VLM3)**，并以官方论文 PDF 与 arXiv source 为主完成本次沉淀。

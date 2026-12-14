@@ -21,6 +21,30 @@ updated: 2026-10-21
 
 # RT-2：Web 知识迁移视觉语言动作模型
 
+> [!abstract]+ RT-2 · Web知识迁移视觉语言动作模型
+>
+> **技术依赖**　[[RT-1 - 大规模真实机器人控制的Robotics Transformer|RT-1]]（示范轨迹）
+>
+> **先读**　[[PaLI - 多语言视觉语言联合规模化|PaLI]]（视觉语言背景）
+>
+> **核心流程**
+>
+> ```text
+>  网页图文与机器人示范
+>           ↓
+>  将动作离散为文本符号
+>           ↓
+>  联合微调视觉语言模型
+>           ↓
+>      输出低层控制
+> ```
+>
+> **阅读重点**　未见语义概念和未见运动技能需要分开测试，网页知识主要提供语义线索。
+>
+> **延伸阅读**　[[AutoRT - 基础模型编排机器人数据收集|AutoRT]]（采集策略） · [[RT-X - 跨本体机器人数据与模型|RT-X]]（视觉语言策略） · [[SARA-RT - 机器人Transformer线性注意力加速|SARA-RT]]（被加速策略）
+>
+> **按需跳读**　[[#3.1 总体架构：动作就是另一种语言|方法 §3.1]] · [[#5. 实验结果与消融|实验 §5]] · [[#5.5 定性能力与失败案例|局限 §5.5]]
+
 ## 基本信息
 
 - **作者**：Anthony Brohan、Noah Brown、Justice Carbajal、Yevgen Chebotar、Xi Chen、Krzysztof Choromanski、Tianli Ding、Danny Driess、Chelsea Finn、Karol Hausman、Sergey Levine、Tianhe Yu、Brianna Zitkovich 等

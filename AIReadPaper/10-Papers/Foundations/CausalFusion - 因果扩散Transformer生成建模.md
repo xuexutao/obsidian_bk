@@ -22,6 +22,28 @@ updated: 2026-09-04
 
 # CausalFusion：因果扩散 Transformer 生成建模
 
+> [!abstract]+ CausalFusion · 因果扩散Transformer生成建模
+>
+> **先读**　[[DiT - 可扩展扩散Transformer|DiT]]（扩散骨干）
+>
+> **对照阅读**　[[Diffusion Forcing - 下一Token预测与全序列扩散|Diffusion Forcing]]（分步噪声）
+>
+> **核心流程**
+>
+> ```text
+>       图像 token
+>           ↓
+>       切成有序组
+>           ↓
+>  组间自回归、组内扩散
+>           ↓
+>      逐组补全图像
+> ```
+>
+> **阅读重点**　改变分组大小可以观察并行度与上下文依赖之间的取舍。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#4.1 消融实验|实验 §4.1]] · [[#1.2 现有 AR+Diffusion 组合的局限|局限 §1.2]]
+
 ## 基本信息
 
 - **论文**：[Causal Diffusion Transformers for Generative Modeling](https://arxiv.org/abs/2412.12095)

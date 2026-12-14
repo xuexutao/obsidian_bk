@@ -16,6 +16,28 @@ updated: 2026-09-04
 
 # HYWorld 1.5：开放世界交互生成模型
 
+> [!abstract]+ HYWorld 1.5 · 开放世界交互生成模型
+>
+> **先读**　[[Diffusion Forcing - 下一Token预测与全序列扩散|Diffusion Forcing]]（分块生成）
+>
+> **相关笔记**　[[WorldPlay - 长期一致的实时交互世界模型|WorldPlay]]（对应的）
+>
+> **核心流程**
+>
+> ```text
+>  WorldPlay 笔记 键盘或相机位姿
+>                ↓
+>        检索几何相关历史
+>                ↓
+>       动作条件下分段生成
+>                ↓
+>       蒸馏为实时交互视频
+> ```
+>
+> **阅读重点**　先核对论文版本和推理配置，再比较帧率与回访一致性。
+>
+> **按需跳读**　[[#4. 核心方法|方法 §4]] · [[#5. 实验设置与结果|实验 §5]] · [[#7. 局限、Future Work 与个人判断|局限 §7]]
+
 ## 基本信息
 
 - **正式标题**：*HY-World 1.5: A Systematic Framework for Interactive World Modeling with Real-Time Latency and Geometric Consistency*

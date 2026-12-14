@@ -1,3 +1,25 @@
+> [!abstract]+ Vision Banana · 生成式预训练统一视觉理解
+>
+> **基础概念**　图像生成预训练与视觉任务指令
+>
+> **对照阅读**　[[Florence-2 - 统一提示式视觉任务建模|Florence-2]]（提示式视觉任务）
+>
+> **核心流程**
+>
+> ```text
+>    预训练图像生成器
+>           ↓
+>  混入视觉任务指令微调
+>           ↓
+>     以图像形式回答
+>           ↓
+>     解读分割等结果
+> ```
+>
+> **阅读重点**　检验同一模型能否按提示切换任务，同时保住原有生成能力。
+>
+> **按需跳读**　[[#3. Pipeline / Architecture + I/O 数据流|方法 §3]] · [[#4. 实验与关键信息|实验 §4]]
+
 **Paper:** [Image Generators are Generalist Vision Learners](https://arxiv.org/pdf/2604.20329)
 
 **Overall rating:** ★★★★★

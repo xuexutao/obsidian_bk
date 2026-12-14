@@ -23,6 +23,26 @@ updated: 2026-10-16
 
 # HY-World 2.0：多模态三维世界生成重建与模拟
 
+> [!abstract]+ HY-World 2.0 · 多模态三维世界生成重建与模拟
+>
+> **先读**　[[HunyuanWorld 1.0 - 分层可探索三维世界生成|HunyuanWorld 1.0]]（全景入口） · [[WorldMirror - 多模态先验驱动的通用前馈三维重建|WorldMirror]]（重建背景） · [[3DGS - 实时辐射场渲染的三维高斯表示|3DGS]]（高斯表示）
+>
+> **核心流程**
+>
+> ```text
+>  稀疏输入 → 生成探索视图
+>            或
+>    密集观测 → 直接重建
+>             ↓
+>      WorldMirror 2.0
+>             ↓
+>     优化三维高斯场景
+> ```
+>
+> **阅读重点**　按输入条件选择路径，已有密集观测时可单独检查重建模块。
+>
+> **按需跳读**　[[#3. 总体架构|方法 §3]] · [[#6.5 WorldStereo 主结果与消融|实验 §6.5]] · [[#10. 局限、失败案例与 Future Work|局限 §10]]
+
 ## 基本信息
 
 - **正式标题**：*HY-World 2.0: A Multi-Modal World Model for Reconstructing, Generating, and Simulating 3D Worlds*

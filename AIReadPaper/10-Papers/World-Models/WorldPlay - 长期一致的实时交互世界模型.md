@@ -20,6 +20,30 @@ updated: 2026-10-15
 
 # WorldPlay：长期一致的实时交互世界模型
 
+> [!abstract]+ WorldPlay · 长期一致的实时交互世界模型
+>
+> **先读**　[[Diffusion Forcing - 下一Token预测与全序列扩散|Diffusion Forcing]]（分块生成）
+>
+> **相关笔记**　[[HYWorld 1.5 - 开放世界交互生成模型|HYWorld 1.5]]（对应的）
+>
+> **核心流程**
+>
+> ```text
+>  HYWorld 1.5 笔记 键盘或连续位姿
+>                 ↓
+>      重组近期与空间相关记忆
+>                 ↓
+>         重设历史时间位置
+>                 ↓
+>       对齐师生上下文后蒸馏
+> ```
+>
+> **阅读重点**　实时表现依赖多卡配置，和单卡系统比较前需统一硬件与输出分辨率。
+>
+> **延伸阅读**　[[WorldPlay2 - 实时交互世界模型的控制与长时域扩展|WorldPlay2]]（系列后续）
+>
+> **按需跳读**　[[#3. 主干与双动作表示|方法 §3]] · [[#7. 主要定量、消融与定性结果|实验 §7]] · [[#8. 失败案例、局限与 Future Work|局限 §8]]
+
 ## 基本信息
 
 - **作者**：Wenqiang Sun, Haiyu Zhang, Haoyuan Wang, Junta Wu, Zehan Wang, Zhenwei Wang, Yunhong Wang, Jun Zhang, Tengfei Wang, Chunchao Guo

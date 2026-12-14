@@ -1,3 +1,25 @@
+> [!abstract]+ Spann3R · 空间记忆增量式重建
+>
+> **系列脉络**　[[DUSt3R - 前馈式几何重建奠基|DUSt3R]]（点图回归）
+>
+> **对照阅读**　[[CUT3R - 带持久状态的连续三维感知|CUT3R]]（固定容量状态）
+>
+> **核心流程**
+>
+> ```text
+>       新图像
+>         ↓
+>  查询已有空间记忆
+>         ↓
+>    预测全局点图
+>         ↓
+>    写回场景记忆
+> ```
+>
+> **阅读重点**　关注早期估计错误写回后能否纠正，它会影响后续参考坐标。
+>
+> **按需跳读**　[[#2. 核心方法|方法 §2]] · [[#3. 实验与结果|实验 §3]] · [[#4. 局限与评价|局限 §4]]
+
 **一句话结论：** Spann3R（3D Reconstruction with Spatial Memory）用 **spatial memory（稠密 working memory + 稀疏 long-term memory，受 XMem 启发）** 替代 DUSt3R 的「两两回归 + 全局对齐」，使模型可以**直接在全局坐标系下增量回归每帧 pointmap**，首次做到实时（>50 FPS）的在线三维重建。它保留 DUSt3R 的 Siamese ViT encoder + Interleave decoder 骨架，只改造 reference/target decoder 的角色分工，再加上一套受 XMem 启发的内存读取 / 写入 / 稀疏化机制，是「记忆化前馈重建」的代表性工作。
 
 |         |                                                                                                                                                                                                                                                                                                                                                          |

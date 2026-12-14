@@ -17,6 +17,28 @@ updated: 2026-08-25
 
 # TripoSG：用大规模整流流 Transformer 重建高保真三维形状
 
+> [!abstract]+ TripoSG · 大规模整流流三维形状合成
+>
+> **技术依赖**　[[DINOv2 - 无监督鲁棒视觉特征|DINOv2]]（局部特征） · [[CLIP - 自然语言监督的可迁移视觉模型|CLIP]]（全局特征）
+>
+> **先读**　[[3DShape2VecSet - 神经场与扩散生成的三维形状表征|3DShape2VecSet]]（向量集合） · [[Flow Matching - 条件概率路径与连续生成|Flow Matching]]（连续生成）
+>
+> **核心流程**
+>
+> ```text
+>             图像条件
+>                 ↓
+>  整流流 Transformer 生成向量集合
+>                 ↓
+>          解码符号距离场
+>                 ↓
+>           提取三维表面
+> ```
+>
+> **阅读重点**　对照距离、法向与梯度约束的消融，判断锐边改善来自哪类监督。
+>
+> **按需跳读**　[[#3. 方法总览|方法 §3]] · [[#4. 实验与消融|实验 §4]] · [[#5. 局限与评价|局限 §5]]
+
 ## 基本信息
 
 - **论文全称**：TripoSG: High-Fidelity 3D Shape Synthesis using Large-Scale Rectified Flow Models

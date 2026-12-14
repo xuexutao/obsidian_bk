@@ -21,6 +21,26 @@ updated: 2026-10-21
 
 # SARA-RT：机器人 Transformer 线性注意力加速
 
+> [!abstract]+ SARA-RT · 机器人Transformer线性注意力加速
+>
+> **实验依托**　[[RT-2 - Web知识迁移视觉语言动作模型|RT-2]]（被加速策略）
+>
+> **核心流程**
+>
+> ```text
+>       已训练策略
+>           ↓
+>  替换为核化线性注意力
+>           ↓
+>    继续训练恢复能力
+>           ↓
+>    降低动作推理延迟
+> ```
+>
+> **阅读重点**　同时报告成功率和端到端时间，单层加速比例无法代表整机收益。
+>
+> **按需跳读**　[[#3. 核心方法：Self-Adaptive Robust Attention|方法 §3]] · [[#5. 实验结果与消融|实验 §5]] · [[#6.1 对 RT-2 部署局限的直接回应|局限 §6.1]]
+
 ## 基本信息
 
 - **作者**：Isabel Leal、Krzysztof Choromanski、Deepali Jain、Avinava Dubey、Jake Varley、Michael Ryoo、Yao Lu、Frederick Liu、Vikas Sindhwani、Quan Vuong、Tamas Sarlos、Ken Oslund、Karol Hausman、Kanishka Rao

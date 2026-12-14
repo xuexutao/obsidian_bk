@@ -21,6 +21,26 @@ updated: 2026-10-15
 
 # UniJEPA：统一任务无关视觉世界建模
 
+> [!abstract]+ UniJEPA · 统一任务无关视觉世界建模
+>
+> **先读**　[[Image World Models - 动作条件图像表征预测|Image World Models]]（光度变化） · [[LeJEPA - 无启发式高斯正则自监督学习|LeJEPA（高斯正则）]]（高斯正则）
+>
+> **核心流程**
+>
+> ```text
+>      视觉序列与变换条件
+>              ↓
+>      共享编码器和预测器
+>              ↓
+>  联合预测光度变化与时间演化
+>              ↓
+>         正则化潜空间
+> ```
+>
+> **阅读重点**　分别移除光度与时间目标，检查外观变化和物体运动是否都被保留。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#5. 实验结果与消融|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 > [!warning] 同名消歧
 > 本文是 **An Lanji、Dawei Liu、Jin Li、Haoran Xu、Mei Chen、Yu Tian** 的视觉世界模型论文，正式标题为 *UniJEPA: A Unified Joint-Embedding Predictive Architecture for Task-Agnostic Visual World Modeling*，arXiv ID 为 **2608.07409**。它讨论图像光度变换、视频时间预测与潜空间规划，**不是另一篇同名的机器人策略 UniJEPA**。
 

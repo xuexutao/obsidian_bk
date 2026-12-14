@@ -24,6 +24,26 @@ updated: 2026-10-20
 
 # Radial Attention：时空能量衰减稀疏注意力
 
+> [!abstract]+ Radial Attention · 时空能量衰减稀疏注意力
+>
+> **先读**　[[DiT - 可扩展扩散Transformer|DiT]]（扩散注意力）
+>
+> **核心流程**
+>
+> ```text
+>        视频 token
+>            ↓
+>    按帧距设定稀疏窗口
+>            ↓
+>  近处密集、远处稀疏采样
+>            ↓
+>       聚合时空信息
+> ```
+>
+> **阅读重点**　快速跨画面运动会打破近邻假设，适合检查稀疏化损失。
+>
+> **按需跳读**　[[#4. 核心方法：从能量衰减到计算密度衰减|方法 §4]] · [[#11. 长视频结果|实验 §11]] · [[#14. 局限与批判性评价|局限 §14]]
+
 ## 基本信息
 
 - **正式题名**：Radial Attention: $O(n\log n)$ Sparse Attention with Energy Decay for Long Video Generation

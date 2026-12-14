@@ -20,6 +20,28 @@ updated: 2026-09-04
 
 # Diffusion Forcing：下一 Token 预测与全序列扩散
 
+> [!abstract]+ Diffusion Forcing · 下一Token预测与全序列扩散
+>
+> **先读**　[[DDPM - 去噪扩散概率模型|DDPM]]（逐步加噪） · [[Transformer - 自注意力与序列建模|Transformer]]（因果建模）
+>
+> **核心流程**
+>
+> ```text
+>             序列
+>              ↓
+>  为每个位置独立采样噪声水平
+>              ↓
+>      因果模型预测去噪量
+>              ↓
+>     选择不同顺序滚动生成
+> ```
+>
+> **阅读重点**　把噪声水平理解为可见程度，就能解释为什么同一个模型支持多种生成策略。
+>
+> **延伸阅读**　[[OASIS - Transformer中的实时开放世界|OASIS]]（分步加噪）
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#5. 实验结果|实验 §5]] · [[#5.4 消融、失败案例与证据边界|局限 §5.4]]
+
 ## 基本信息
 
 - **作者**：Boyuan Chen、Diego Martí Monsó、Yilun Du、Max Simchowitz、Russ Tedrake、Vincent Sitzmann

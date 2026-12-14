@@ -19,6 +19,30 @@ status: 精读完成
 
 # 0. DDIM：隐式扩散与确定性采样
 
+> [!abstract]+ DDIM · 隐式扩散与确定性采样
+>
+> **系列脉络**　[[DDPM - 去噪扩散概率模型|DDPM]]（噪声预测）
+>
+> **核心流程**
+>
+> ```text
+>       同一去噪网络
+>            ↓
+>    选择更稀疏的时间步
+>            ↓
+>  估计干净样本并更新噪声
+>            ↓
+>         少步采样
+> ```
+>
+> **关键证据**　固定 20 步，CIFAR-10 上随机系数从 0 调到 1，FID 从 6.84 升至 18.36。
+>
+> **阅读重点**　固定模型权重再改变步数和随机性，就能单独比较采样器。
+>
+> **延伸阅读**　[[ID-WM - 隐式动力学分层长程规划|ID-WM]]（隐式采样）
+>
+> **按需跳读**　[[#4. 同边际的 non-Markovian 前向过程|方法 §4]] · [[#11.1 FID：短轨迹下确定性更占优|证据 §11.1]] · [[#13. 局限性与批判性思考|局限 §13]]
+
 > **论文**：Jiaming Song, Chenlin Meng, Stefano Ermon. *Denoising Diffusion Implicit Models*  
 > **版本**：arXiv:2010.02502v4，2022-10-05；ICLR 2021 conference paper  
 > **来源**：[arXiv 摘要页](https://arxiv.org/abs/2010.02502) · [官方 PDF](https://arxiv.org/pdf/2010.02502) · [[assets/DDIM - 隐式扩散与确定性采样/DDIM_arXiv_2010.02502.pdf|本地官方 PDF]]  

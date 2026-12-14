@@ -1,3 +1,23 @@
+> [!abstract]+ Fast3R · 千图单次前馈重建
+>
+> **先读**　[[DUSt3R - 前馈式几何重建奠基|DUSt3R]]（成对回归）
+>
+> **核心流程**
+>
+> ```text
+>         多张图像
+>            ↓
+>  联合注意力融合所有视图
+>            ↓
+>       并行回归点图
+>            ↓
+>       统一场景几何
+> ```
+>
+> **阅读重点**　省去逐对拼接后，主要成本转向多视图联合注意力的显存占用。
+>
+> **按需跳读**　[[#2. 核心方法|方法 §2]] · [[#3. 实验与结果|实验 §3]] · [[#4. 局限与评价|局限 §4]]
+
 **一句话结论：** Fast3R（Towards 3D Reconstruction of 1000+ Images in One Forward Pass）用 **Fusion Transformer + all-to-all attention** 把 DUSt3R 的「pairwise」扩展为「多视图一次性前馈」，首次在**单次 forward pass** 内处理 1000+ 张无序、无位姿图像。它使用 local/global 双 pointmap + 配套 index embedding 与 position interpolation，使模型在训练时只需 20 视图就能泛化到推理时的 1500 视图，并通过 FlashAttention + ZeRO-2 + tensor parallelism 把工程成本压到可控范围，是「超大规模前馈重建」的标杆。
 
 |         |                                                                                                                                                                                                                                                                                                                                                          |

@@ -21,6 +21,28 @@ updated: 2026-10-23
 
 # Articulate-Anything：VLM 驱动的 URDF 铰接生成
 
+> [!abstract]+ Articulate-Anything · VLM驱动的URDF铰接生成
+>
+> **基础概念**　部件网格库、Gemini 与 URDF 接口
+>
+> **对照阅读**　[[Articulate AnyMesh - 开放词汇铰接物体建模|Articulate AnyMesh]]（几何提示）
+>
+> **核心流程**
+>
+> ```text
+>      文本或视觉示例
+>            ↓
+>         检索部件
+>            ↓
+>  智能体写装配与关节代码
+>            ↓
+>   渲染检查并修正 URDF
+> ```
+>
+> **阅读重点**　把装配错误和运动错误分开检查，静态外观无法验证关节方向。
+>
+> **按需跳读**　[[#3.1 总体框架|方法 §3.1]] · [[#5. 实验结果|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **论文全称**：Articulate-Anything: Automatic Modeling of Articulated Objects via a Vision-Language Foundation Model（ICLR 2025）

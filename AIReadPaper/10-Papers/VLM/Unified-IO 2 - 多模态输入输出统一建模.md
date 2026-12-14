@@ -22,6 +22,28 @@ updated: 2026-10-16
 
 # Unified-IO 2：多模态输入输出统一建模
 
+> [!abstract]+ Unified-IO 2 · 多模态输入输出统一建模
+>
+> **先读**　[[Transformer - 自注意力与序列建模|Transformer]]（编码器与解码器）
+>
+> **对照阅读**　[[Florence-2 - 统一提示式视觉任务建模|Florence-2]]（视觉任务序列化）
+>
+> **核心流程**
+>
+> ```text
+>  图像、声音、文字等输入
+>            ↓
+>   分模态编码并组织序列
+>            ↓
+>    共享模型按提示生成
+>            ↓
+>   各模态解码器还原输出
+> ```
+>
+> **阅读重点**　任务越多越要检查低资源任务是否被主导模态挤压。
+>
+> **按需跳读**　[[#2. 整体架构：模态专用入口，单一 encoder-decoder 主干，离散输出|方法 §2]] · [[#7.3 规模与关键消融|实验 §7.3]] · [[#8. 局限、失败模式与复现|局限 §8]]
+
 ## 0. 基本信息与阅读边界
 
 - **作者**：Jiasen Lu、Christopher Clark、Sangho Lee、Zichen Zhang、Savya Khosla、Ryan Marten、Derek Hoiem、Aniruddha Kembhavi

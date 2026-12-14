@@ -16,6 +16,26 @@ updated: 2026-09-04
 
 # LingbotWorld：动作可控交互世界模型
 
+> [!abstract]+ LingbotWorld · 动作可控交互世界模型
+>
+> **先读**　[[Diffusion Forcing - 下一Token预测与全序列扩散|Diffusion Forcing]]（分步噪声） · [[Self-Forcing - 弥合自回归视频扩散的训练推理鸿沟|Self-Forcing]]（自回放）
+>
+> **核心流程**
+>
+> ```text
+>      交互视频与控制
+>            ↓
+>  双专家处理不同噪声阶段
+>            ↓
+>    注入相机或动作条件
+>            ↓
+>    课程训练后因果生成
+> ```
+>
+> **阅读重点**　分别检查训练片段内的动作跟随和超出训练时长后的稳定性。
+>
+> **按需跳读**　[[#5. 核心方法详解|方法 §5]] · [[#6. 实验设置与结果|实验 §6]] · [[#7. 失败案例、局限与 Future Work|局限 §7]]
+
 ## 基本信息
 
 - **论文正式名**：*Advancing Open-source World Models*

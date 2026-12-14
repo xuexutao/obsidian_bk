@@ -16,6 +16,32 @@ updated: 2026-10-31
 
 # I-JEPA：联合嵌入预测架构
 
+> [!abstract]+ I-JEPA · 联合嵌入预测架构
+>
+> **先读**　[[A Path Towards Autonomous Machine Intelligence - JEPA世界模型纲领|自主机器智能纲领]]（理论框架）
+>
+> **对照阅读**　[[MAE - 可扩展的掩码图像自编码器|MAE]]（像素重建）
+>
+> **核心流程**
+>
+> ```text
+>   图像上下文与目标区域
+>            ↓
+>      学生编码可见块
+>            ↓
+>  预测遮挡区域的教师特征
+>            ↓
+>       学习语义表示
+> ```
+>
+> **关键证据**　表 7 的 1% ImageNet 线性评估中，将预测目标从像素改为特征，得分从 40.7 升至 66.9。
+>
+> **阅读重点**　改变目标块大小可以检验模型依赖局部纹理还是较大范围的语义。
+>
+> **延伸阅读**　[[V-JEPA - 视频潜空间预测表征学习|V-JEPA]]（系列后续） · [[Image World Models - 动作条件图像表征预测|Image World Models]]（光度变换预测）
+>
+> **按需跳读**　[[#3.2 总体框架与三件套|方法 §3.2]] · [[#5.6 消融实验汇总|证据 §5.6]] · [[#7. 局限与批判性评价|局限 §7]] · [[#10. 代码级实现：严格沿 I-JEPA 训练 pipeline 追踪 shape|实现 §10]]
+
 ## 基本信息
 
 - **作者**：Mahmoud Assran*、Quentin Duval、Ishan Misra、Piotr Bojanowski、Pascal Vincent、Michael Rabbat、Yann LeCun、Nicolas Ballas（* 第一作者）

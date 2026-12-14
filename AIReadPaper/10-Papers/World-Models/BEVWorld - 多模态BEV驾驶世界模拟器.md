@@ -22,6 +22,28 @@ updated: 2026-10-16
 
 # BEVWorld：多模态 BEV 驾驶世界模拟器
 
+> [!abstract]+ BEVWorld · 多模态BEV驾驶世界模拟器
+>
+> **基础概念**　鸟瞰表示、传感器标定与可微渲染
+>
+> **对照阅读**　[[SparseWorld - 稀疏场景驾驶世界模型|SparseWorld]]（稀疏场景）
+>
+> **核心流程**
+>
+> ```text
+>     相机与激光雷达
+>           ↓
+>  几何融合成鸟瞰潜变量
+>           ↓
+>      预测场景演化
+>           ↓
+>  经射线渲染验证多视角
+> ```
+>
+> **阅读重点**　同一场景状态能否同时解释不同传感器，比单路图像质量更能检验几何。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#5. 实验结果|实验 §5]] · [[#7. 局限、失败模式与 Future Work|局限 §7]]
+
 ## 基本信息
 
 - **作者与机构：** Yumeng Zhang、Shi Gong、Kaixin Xiong、Xiaoqing Ye、Xiaofan Li、Xiao Tan、Fan Wang、Jizhou Huang、Hua Wu、Haifeng Wang；百度。

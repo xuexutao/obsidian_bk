@@ -17,6 +17,28 @@ updated: 2026-08-25
 
 # FACE：基于「一面一 token」的高保真高效网格自回归表征
 
+> [!abstract]+ FACE · 基于面的自回归网格生成
+>
+> **先读**　[[3DShape2VecSet - 神经场与扩散生成的三维形状表征|3DShape2VecSet]]（向量集合） · [[Transformer - 自注意力与序列建模|Transformer]]（因果解码）
+>
+> **对照阅读**　[[MeshGPT - 三角网格自回归生成|MeshGPT]]（网格序列）
+>
+> **核心流程**
+>
+> ```text
+>      三角面序列
+>          ↓
+>  每面压成一个 token
+>          ↓
+>      预测下一面
+>          ↓
+>    面内逐坐标解码
+> ```
+>
+> **阅读重点**　面间序列变短，面内仍需依次预测坐标。比较速度时要算上两部分。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#4. 实验与结果|实验 §4]] · [[#5. 局限与评价|局限 §5]]
+
 ## 基本信息
 
 - **论文全称**：FACE: A Face-based Autoregressive Representation for High-Fidelity and Efficient Mesh Generation

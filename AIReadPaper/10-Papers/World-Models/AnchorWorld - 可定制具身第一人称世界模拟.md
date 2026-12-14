@@ -20,6 +20,26 @@ updated: 2026-10-16
 
 # AnchorWorld：可定制具身第一人称世界模拟
 
+> [!abstract]+ AnchorWorld · 可定制具身第一人称世界模拟
+>
+> **基础概念**　人体动作、参考图与六自由度位姿
+>
+> **对照阅读**　[[EchoWM - 可进入的全模态世界模型|EchoWM]]（相机意图）
+>
+> **核心流程**
+>
+> ```text
+>  人体动作与带位姿的参考图
+>             ↓
+>   绑定场景锚点和变化提示
+>             ↓
+>    生成第一人称探索视频
+> ```
+>
+> **阅读重点**　分别改变主体动作和场景锚点，检查身体控制与场景一致性是否独立。
+>
+> **按需跳读**　[[#3. Evolvable Anchor-View Customization|方法 §3]] · [[#6. 主要结果|实验 §6]] · [[#8. 局限与失败案例|局限 §8]]
+
 ## 基本信息
 
 - **正式题名**：AnchorWorld: Embodied Egocentric World Simulation with View-based Evolution Customization

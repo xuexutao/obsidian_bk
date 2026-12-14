@@ -13,6 +13,28 @@ tags: [Video-Generation, RealTime, StreamingDiffusion, Avatar, Distillation]
 
 # Vidu S1：语音控制的实时互动视频生成
 
+> [!abstract]+ Vidu S1 · 语音控制的实时互动视频生成
+>
+> **先读**　[[Diffusion Forcing - 下一Token预测与全序列扩散|Diffusion Forcing]]（独立噪声） · [[DMD - 分布匹配蒸馏一步图像生成|DMD]]（少步蒸馏）
+>
+> **核心流程**
+>
+> ```text
+>    语音与参考上下文
+>           ↓
+>     联合音视频教师
+>           ↓
+>      因果化并蒸馏
+>           ↓
+>  滑窗与双缓存流式生成
+> ```
+>
+> **阅读重点**　区分持续播放帧率和用户说话后到画面响应的等待时间。
+>
+> **延伸阅读**　[[Vidu S2 - 可编辑可空间化的实时流式视频生成|Vidu S2]]（系列后续）
+>
+> **按需跳读**　[[#3. 训练：三阶段从双向先验到少步自回归|方法 §3]] · [[#5. 实验与结果|实验 §5]] · [[#6. 局限与评价|局限 §6]]
+
 ## 基本信息
 
 - **论文正式名称**：Vidu S1: A Real-Time Interactive Video Generation Model

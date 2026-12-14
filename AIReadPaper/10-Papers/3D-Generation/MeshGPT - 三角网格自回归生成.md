@@ -17,6 +17,26 @@ updated: 2026-08-25
 
 # MeshGPT：用 decoder-only Transformer 直接自回归生成三角网格
 
+> [!abstract]+ MeshGPT · 三角网格自回归生成
+>
+> **先读**　[[Transformer - 自注意力与序列建模|Transformer]]（自回归注意力）
+>
+> **核心流程**
+>
+> ```text
+>       三角网格
+>          ↓
+>   图卷积提取面特征
+>          ↓
+>   残差量化成离散码
+>          ↓
+>  逐码生成并解码顶点
+> ```
+>
+> **阅读重点**　先看编解码器能否还原原网格，量化阶段已经丢失的细节很难靠生成补回。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#4. 实验与结果|实验 §4]] · [[#5. 局限与评价|局限 §5]]
+
 ## 基本信息
 
 - **论文全称**：MeshGPT: Generating Triangle Meshes with Decoder-Only Transformers

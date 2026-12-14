@@ -21,6 +21,28 @@ updated: 2026-08-31
 
 # X-VLA：软提示驱动的可扩展跨具身视觉-语言-动作模型
 
+> [!abstract]+ X-VLA · 软提示跨具身视觉语言动作模型
+>
+> **先读**　[[Flow Matching - 条件概率路径与连续生成|Flow Matching]]（流匹配）
+>
+> **对照阅读**　[[Qwen-VLA - 跨任务环境与机器人本体的统一动作建模|Qwen-VLA]]（本体提示）
+>
+> **核心流程**
+>
+> ```text
+>   多来源机器人示范
+>          ↓
+>  为数据源学习软提示
+>          ↓
+>   条件化共享动作流
+>          ↓
+>     适配不同本体
+> ```
+>
+> **阅读重点**　新数据源上先比较只调提示与更新整个模型的样本成本。
+>
+> **按需跳读**　[[#3.1 总体框架|方法 §3.1]] · [[#5. 实验结果|实验 §5]] · [[#5.6 消融与失败案例|局限 §5.6]]
+
 ## 基本信息
 
 - **作者**：Jinliang Zheng、Jianxiong Li、Zhihao Wang、Dongxiu Liu、Xirui Kang、Yuchun Feng、Yinan Zheng、Jiayin Zou、Yilun Chen、Jia Zeng、Ya-Qin Zhang、Jiangmiao Pang、Jingjing Liu、Tai Wang、Xianyuan Zhan（通讯：taiwang.me@gmail.com、zhanxianyuan@air.tsinghua.edu.cn）

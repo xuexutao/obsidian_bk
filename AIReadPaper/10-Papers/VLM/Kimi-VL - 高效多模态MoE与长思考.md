@@ -22,6 +22,28 @@ updated: 2026-10-15
 
 # Kimi-VL：高效多模态 MoE 与长思考
 
+> [!abstract]+ Kimi-VL · 高效多模态MoE与长思考
+>
+> **基础概念**　MoonViT 与稀疏专家语言模型
+>
+> **对照阅读**　[[DeepSeek-VL2 - MoE动态高分辨率视觉语言模型|DeepSeek-VL2]]（稀疏专家）
+>
+> **核心流程**
+>
+> ```text
+>  任意分辨率图像与长文本
+>            ↓
+>   MoonViT 提取视觉序列
+>            ↓
+>       稀疏专家推理
+>            ↓
+>      按需展开长推理
+> ```
+>
+> **阅读重点**　固定输入分辨率和回答长度再比较推理成本。
+>
+> **按需跳读**　[[#2. 模型架构|方法 §2]] · [[#6. 量化结果与 baseline|实验 §6]] · [[#8. 局限与未来工作|局限 §8]]
+
 ## 基本信息
 
 - **基础模型**：MoonViT 400M + 两层 MLP projector + Moonlight MoE language decoder；语言侧总参数 16B、每 token 激活 2.8B，连同视觉侧约 3.2B activated。

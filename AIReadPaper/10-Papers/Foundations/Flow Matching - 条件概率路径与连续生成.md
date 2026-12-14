@@ -17,6 +17,32 @@ status: 精读完成
 
 # 0. Flow Matching：条件概率路径与连续生成
 
+> [!abstract]+ Flow Matching · 条件概率路径与连续生成
+>
+> **基础概念**　连续归一化流、条件概率路径与常微分方程
+>
+> **对照阅读**　[[DDPM - 去噪扩散概率模型|DDPM]]（噪声预测）
+>
+> **核心流程**
+>
+> ```text
+>       噪声与数据样本
+>             ↓
+>  指定概率路径并采样中间点
+>             ↓
+>        回归条件速度
+>             ↓
+>      沿速度场积分生成
+> ```
+>
+> **关键证据**　同架构对照中，条件最优传输路径在三个数据集上的似然损失、FID 和函数调用次数均更低。
+>
+> **阅读重点**　训练能直接构造速度标签，推理仍要数值积分。路径选择会改变少步误差。
+>
+> **延伸阅读**　[[Contrastive Flow Matching - 对比目标增强条件流分离|Contrastive Flow Matching]]（系列后续） · [[π0 - 视觉语言动作流模型与系列演进|π0]]（动作生成） · [[Flow-JEPA - 流匹配的鲁棒JEPA潜动力学|Flow-JEPA]]（条件流）
+>
+> **按需跳读**　[[#5. 从 Flow Matching 到 Conditional Flow Matching|方法 §5]] · [[#11. 主要结果与消融|证据 §11]] · [[#12. 局限性与批判性思考|局限 §12]]
+
 > **论文**：Yaron Lipman, Ricky T. Q. Chen, Heli Ben-Hamu, Maximilian Nickel, Matt Le. *Flow Matching for Generative Modeling*  
 > **版本**：arXiv:2210.02747v2，2023-02-08（初稿发表于 2022 年）  
 > **来源**：[arXiv 摘要页](https://arxiv.org/abs/2210.02747) · [官方 PDF](https://arxiv.org/pdf/2210.02747) · [[assets/Flow Matching - 条件概率路径与连续生成/sources/paper.pdf|本地 PDF]]  

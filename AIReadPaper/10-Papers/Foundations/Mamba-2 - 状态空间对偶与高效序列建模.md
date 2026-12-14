@@ -21,6 +21,30 @@ status: 精读完成
 
 # Mamba-2：状态空间对偶与高效序列建模
 
+> [!abstract]+ Mamba-2 · 状态空间对偶与高效序列建模
+>
+> **基础概念**　状态空间模型与半可分矩阵
+>
+> **对照阅读**　[[Transformer - 自注意力与序列建模|Transformer]]（注意力）
+>
+> **核心流程**
+>
+> ```text
+>       序列
+>        ↓
+>  写成结构化矩阵
+>        ↓
+>  块内并行矩阵乘
+>        ＋
+>   块间递推状态
+>        ↓
+>  拼合长序列输出
+> ```
+>
+> **阅读重点**　对偶关系有结构约束，不能直接推广到所有注意力层。
+>
+> **按需跳读**　[[#6. SSD 分块算法、并行路径与复杂度|方法 §6]] · [[#8.3 关键消融|实验 §8.3]] · [[#10. 局限、复现清单与结论|局限 §10]]
+
 > **论文**：*Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality*  
 > **作者**：Tri Dao, Albert Gu　|　**会议**：ICML 2024　|　**arXiv**：[2405.21060](https://arxiv.org/abs/2405.21060)  
 > **本地材料**：[[assets/Mamba-2 - 状态空间对偶与高效序列建模/sources.md|sources.md]]；官方 PDF、TeX 源码与官方实现快照均已离线保存。

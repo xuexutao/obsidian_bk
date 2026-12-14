@@ -20,6 +20,28 @@ updated: 2026-08-27
 
 # OpenVLA：开源视觉语言动作模型
 
+> [!abstract]+ OpenVLA · 开源视觉语言动作模型
+>
+> **技术依赖**　[[DINOv2 - 无监督鲁棒视觉特征|DINOv2]]（视觉特征） · [[RT-X - 跨本体机器人数据与模型|RT-X]]（跨本体数据）
+>
+> **核心流程**
+>
+> ```text
+>        图像与指令
+>            ↓
+>     融合两路视觉特征
+>            ↓
+>  语言模型预测离散动作码
+>            ↓
+>      还原连续控制量
+> ```
+>
+> **阅读重点**　迁移到新机器人时先核对动作范围与反归一化统计。
+>
+> **延伸阅读**　[[PrimitiveVLA - 可复用动作原语的机器人操控|PrimitiveVLA]]（实验底座）
+>
+> **按需跳读**　[[#3.1 总体框架|方法 §3.1]] · [[#5. 实验结果|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **作者**：Moo Jin Kim*、Karl Pertsch*、Siddharth Karamcheti*、Ted Xiao、Ashwin Balakrishna、Suraj Nair、Rafael Rafailov、Ethan Foster、Grace Lam、Pannag Sanketi、Quan Vuong†、Thomas Kollar、Benjamin Burchfiel、Russ Tedrake、Dorsa Sadigh、Sergey Levine、Percy Liang、Chelsea Finn（* 共同一作）

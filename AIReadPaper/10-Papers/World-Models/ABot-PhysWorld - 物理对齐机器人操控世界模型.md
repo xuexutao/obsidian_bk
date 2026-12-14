@@ -22,6 +22,28 @@ updated: 2026-10-16
 
 # ABot-PhysWorld：物理对齐机器人操控世界模型
 
+> [!abstract]+ ABot-PhysWorld · 物理对齐机器人操控世界模型
+>
+> **技术依赖**　[[Qwen3-VL - 长上下文视觉推理与智能体|Qwen3-VL]]（夹爪动作核验）
+>
+> **对照阅读**　[[Behind Video Generation - Kling多模态理解栈|Behind Video Generation]]（生成评测）
+>
+> **核心流程**
+>
+> ```text
+>   操作任务与候选视频
+>           ↓
+>  一个视觉模型拟检查项
+>           ↓
+>     另一个逐项打分
+>           ↓
+>  按偏好优化物理一致性
+> ```
+>
+> **阅读重点**　抽查接触、支撑和遮挡的人工判断，避免把评分模型的偏好当成物理真值。
+>
+> **按需跳读**　[[#3. 物理偏好对齐|方法 §3]] · [[#7. 结果与消融|实验 §7]] · [[#9. 局限、未来工作与个人判断|局限 §9]]
+
 ## 基本信息
 
 - **正式标题**：ABot-PhysWorld: Interactive World Foundation Model for Robotic Manipulation with Physics Alignment

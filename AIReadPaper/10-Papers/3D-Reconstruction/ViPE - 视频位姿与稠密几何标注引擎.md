@@ -37,6 +37,28 @@ source: "https://arxiv.org/abs/2508.10934"
 
 # ViPE：视频位姿与稠密几何标注引擎
 
+> [!abstract]+ ViPE · 视频位姿与稠密几何标注引擎
+>
+> **基础概念**　稠密对应、相机模型与光束法平差
+>
+> **对照阅读**　[[DA3 - 任意视角恢复视觉空间|DA3]]（前馈几何）
+>
+> **核心流程**
+>
+> ```text
+>         普通视频
+>            ↓
+>    估计相机与稠密对应
+>            ↓
+>  动态区域处理和联合优化
+>            ↓
+>  对齐尺度并输出几何标注
+> ```
+>
+> **阅读重点**　用于生成训练标签时，检查动态遮挡和相机内参误差是否传给深度。
+>
+> **按需跳读**　[[#3. 输入、输出与端到端流水线|方法 §3]] · [[#8.1 组件消融|实验 §8.1]] · [[#9. 局限、批判性判断与可迁移启发|局限 §9]]
+
 ## 1. 基本信息与一句话结论
 
 **论文全名**：*ViPE: Video Pose Engine for 3D Geometric Perception*。论文由 NVIDIA、University of Toronto、Vector Institute、UT Austin 与 TUM 相关研究者完成，arXiv v1 提交于 2025-08-12。官方全文见 [arXiv:2508.10934](https://arxiv.org/abs/2508.10934)，项目页为 <https://research.nvidia.com/labs/toronto-ai/vipe/>；本地 PDF 与 TeX 源包分别保存为 `assets/ViPE - 视频位姿与稠密几何标注引擎/sources/paper.pdf` 和 `arxiv-source.tar`。

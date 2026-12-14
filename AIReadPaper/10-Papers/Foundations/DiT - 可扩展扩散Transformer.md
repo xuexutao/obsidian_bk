@@ -29,6 +29,30 @@ updated: 2026-10-30
 
 # DiT：可扩展扩散 Transformer
 
+> [!abstract]+ DiT · 可扩展扩散Transformer
+>
+> **先读**　[[ViT - 图像分块与纯Transformer视觉建模|ViT]]（分块注意力） · [[DDPM - 去噪扩散概率模型|DDPM]]（扩散去噪） · [[VAE - 变分推断与重参数化生成模型|VAE]]（潜空间）
+>
+> **核心流程**
+>
+> ```text
+>          图像潜变量
+>              ↓
+>        分块并加入噪声
+>              ↓
+>  时间与类别调制 Transformer
+>              ↓
+>       预测去噪量并解码
+> ```
+>
+> **关键证据**　换用微调后的 VAE 解码器贡献了 0.19 的 FID 改善。比较主干时要固定解码器。
+>
+> **阅读重点**　缩小图像块会增加序列长度，比较同参数量模型时还要看计算量。
+>
+> **延伸阅读**　[[π0 - 视觉语言动作流模型与系列演进|π0]]（动作专家） · [[Wan2.1 - 开源大规模视频生成基础模型|Wan2.1]]（视频去噪）
+>
+> **按需跳读**　[[#4.1 总体架构与 latent diffusion I/O|方法 §4.1]] · [[#7.8 VAE decoder 消融|证据 §7.8]] · [[#8. 结论边界与局限性|局限 §8]] · [[#11. 代码级实现|实现 §11]]
+
 > **论文**：William Peebles, Saining Xie. *Scalable Diffusion Models with Transformers*  
 > **版本**：arXiv:2212.09748v2，2023-03-02（v1 提交于 2022-12-19；CVPR 2023）  
 > **来源**：[arXiv 摘要页](https://arxiv.org/abs/2212.09748) · [官方 PDF](https://arxiv.org/pdf/2212.09748) · [[assets/DiT - 可扩展扩散Transformer/sources/paper.pdf|本地 PDF]]  

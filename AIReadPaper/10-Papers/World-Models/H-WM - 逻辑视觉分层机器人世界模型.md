@@ -22,6 +22,28 @@ updated: 2026-10-16
 
 # H-WM：逻辑视觉分层机器人世界模型
 
+> [!abstract]+ H-WM · 逻辑视觉分层机器人世界模型
+>
+> **技术依赖**　[[π0.5 - 开放世界泛化视觉语言动作模型|π0.5]]（底层策略）
+>
+> **对照阅读**　[[H-JEPA - 分层世界模型与视觉规划|H-JEPA]]（分层预测）
+>
+> **核心流程**
+>
+> ```text
+>        任务与场景
+>            ↓
+>  搜索逻辑动作和谓词序列
+>            ↓
+>   只预测子任务终点特征
+>            ↓
+>    低层策略追踪子目标
+> ```
+>
+> **阅读重点**　分别检查逻辑计划是否可达和视觉终点是否可执行，便于定位长任务失败。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#5. 实验结果与消融|实验 §5]] · [[#7. 局限与 Future Work|局限 §7]]
+
 ## 基本信息
 
 - **作者与机构：** Jinbang Huang、Wenyuan Chen、Zhiyuan Li、Oscar Pang、Xiao Hu、Lingfeng Zhang、Yuanzhao Hu、Mark Coates、Tongtong Cao、Xingyue Quan、Zhanguang Zhang、Yingxue Zhang；华为诺亚方舟实验室、多伦多大学、英属哥伦比亚大学、麦吉尔大学。

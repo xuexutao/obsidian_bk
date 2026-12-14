@@ -27,6 +27,30 @@ status: 精读完成
 
 # Transformer：自注意力与序列建模
 
+> [!abstract]+ Transformer · 自注意力与序列建模
+>
+> **基础概念**　词嵌入、位置编码与缩放点积
+>
+> **核心流程**
+>
+> ```text
+>   输入序列与位置信息
+>           ↓
+>  多头注意力交换上下文
+>           ↓
+>     逐位置前馈变换
+>           ↓
+>     解码器逐词预测
+> ```
+>
+> **关键证据**　表 3 比较了模型变体，但没有单独移除残差或因果掩码。不能从这张表推断每个组件的贡献。
+>
+> **阅读重点**　先分清编码器自注意力、解码器因果掩码和跨注意力各能读取哪些位置。
+>
+> **延伸阅读**　[[ViT - 图像分块与纯Transformer视觉建模|ViT]]（编码器）
+>
+> **按需跳读**　[[#4. Scaled Dot-Product Attention：内容寻址的核心算子|方法 §4]] · [[#12. 模型变体与消融：哪些设计有直接证据|证据 §12]] · [[#9.3 比较结论的适用边界|局限 §9.3]]
+
 > **论文**：*Attention Is All You Need*  
 > **作者**：Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Łukasz Kaiser, Illia Polosukhin  
 > **会议**：NeurIPS 2017（当时名为 NIPS 2017）  

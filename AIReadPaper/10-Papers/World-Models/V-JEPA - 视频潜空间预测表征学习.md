@@ -16,6 +16,28 @@ updated: 2026-09-03
 
 # V-JEPA：视频潜空间预测表征学习
 
+> [!abstract]+ V-JEPA · 视频潜空间预测表征学习
+>
+> **系列脉络**　[[JEPA - 联合嵌入预测架构|I-JEPA]]（从图像到视频）
+>
+> **核心流程**
+>
+> ```text
+>         视频片段
+>            ↓
+>        遮挡时空块
+>            ↓
+>  从可见区域预测教师特征
+>            ↓
+>      迁移到视频理解
+> ```
+>
+> **阅读重点**　对比需要运动信息和只靠静态外观的任务，检查预测目标学到了多少时间信息。
+>
+> **延伸阅读**　[[V-JEPA 2 - 自监督视频世界模型的理解预测与规划|V-JEPA 2]]（系列后续）
+>
+> **按需跳读**　[[#3.1 总体框架|方法 §3.1]] · [[#5. 实验结果|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **作者**：Adrien Bardes、Quentin Garrido、Jean Ponce、Xinlei Chen、Michael Rabbat、Yann LeCun、Mahmoud Assran、Nicolas Ballas（* 共同一作；Bardes / Garrido 一作，Assran / Ballas 通讯）

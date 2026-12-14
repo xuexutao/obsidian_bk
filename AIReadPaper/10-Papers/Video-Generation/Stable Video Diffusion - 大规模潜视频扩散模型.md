@@ -14,6 +14,28 @@ updated: 2026-10-15
 
 # Stable Video Diffusion：大规模潜视频扩散模型
 
+> [!abstract]+ Stable Video Diffusion · 大规模潜视频扩散模型
+>
+> **先读**　[[DDPM - 去噪扩散概率模型|DDPM]]（扩散去噪） · [[VAE - 变分推断与重参数化生成模型|VAE]]（潜空间）
+>
+> **核心流程**
+>
+> ```text
+>          图像预训练
+>              ↓
+>  大规模视频训练学习时间关系
+>              ↓
+>         精选数据适配
+>              ↓
+>       图像条件生成视频
+> ```
+>
+> **阅读重点**　留意训练阶段的数据筛选如何影响运动幅度，画面稳定也可能只是运动太少。
+>
+> **延伸阅读**　[[GEN3C - 三维感知的世界一致视频生成|GEN3C]]（论文版） · [[Ctrl-World - 可控多视角世界模型|Ctrl-World]]（视频底座） · [[VPP - 预测性视觉表征的通用机器人策略|VPP]]（视频特征）
+>
+> **按需跳读**　[[#3.1 三阶段训练总体框架|方法 §3.1]] · [[#5. 实验结果|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **作者**：Andreas Blattmann*、Tim Dockhorn*、Sumith Kulal*、Daniel Mendelevitch、Maciej Kilian、Dominik Lorenz、Yam Levi、Zion English、Vikram Voleti、Adam Letts、Varun Jampani、Robin Rombach（* 共同一作，前三位贡献相等）

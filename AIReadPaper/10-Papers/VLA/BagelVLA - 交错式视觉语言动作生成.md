@@ -23,6 +23,26 @@ updated: 2026-08-27
 
 # BagelVLA：交错式视觉-语言-动作生成驱动的长程操作
 
+> [!abstract]+ BagelVLA · 交错式视觉语言动作生成
+>
+> **技术依赖**　[[Bagel - 统一多模态理解与生成预训练|Bagel]]（统一生成骨干）
+>
+> **核心流程**
+>
+> ```text
+>           指令与观测
+>               ↓
+>           预测子任务
+>               ↓
+>  以当前帧为先验预测关键帧特征
+>               ↓
+>            生成动作
+> ```
+>
+> **阅读重点**　对照完整关键帧生成与单步特征提取，判断控制到底需要多少未来细节。
+>
+> **按需跳读**　[[#3.1 总体框架|方法 §3.1]] · [[#5. 实验结果|实验 §5]] · [[#5.4 泛化、效率与失败案例|局限 §5.4]]
+
 ## 基本信息
 
 - **作者**：Yucheng Hu*、Jianke Zhang*、Yuanfei Luo*、Yanjiang Guo、Xiaoyu Chen、Xinshu Sun、Kun Feng、Qingzhou Lu、Sheng Chen、Yangang Zhang、Wei Li、Jianyu Chen（* 共同一作，Wei Li 与 Jianyu Chen 为共同通讯）

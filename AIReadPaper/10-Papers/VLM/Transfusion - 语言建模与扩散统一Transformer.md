@@ -22,6 +22,30 @@ updated: 2026-10-16
 
 # Transfusion：语言建模与扩散统一 Transformer
 
+> [!abstract]+ Transfusion · 语言建模与扩散统一Transformer
+>
+> **先读**　[[DDPM - 去噪扩散概率模型|DDPM]]（扩散目标）
+>
+> **对照阅读**　[[Chameleon - 图文早期融合基础模型|Chameleon]]（全离散序列）
+>
+> **核心流程**
+>
+> ```text
+>  文字与连续图像块
+>         ↓
+>  共享 Transformer
+>         ↓
+>   文本预测下一词
+>         ＋
+>    图像扩散去噪
+>         ↓
+>    解码混合内容
+> ```
+>
+> **阅读重点**　注意掩码如何允许图像内部双向通信，同时避免后续文字泄漏。
+>
+> **按需跳读**　[[#3. VAE、patch encoder/decoder 与视觉 output head|方法 §3]] · [[#8. 结果与消融|实验 §8]] · [[#9. 局限与批判性判断|局限 §9]]
+
 ## 0. 基本信息与阅读边界
 
 - **作者**：Chunting Zhou、Lili Yu、Arun Babu、Kushal Tirumala、Michihiro Yasunaga、Leonid Shamis、Jacob Kahn、Xuezhe Ma、Luke Zettlemoyer、Omer Levy

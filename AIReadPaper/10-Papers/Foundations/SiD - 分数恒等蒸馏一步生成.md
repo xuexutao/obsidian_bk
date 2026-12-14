@@ -22,6 +22,28 @@ updated: 2026-08-29
 
 # SiD：分数恒等蒸馏一步生成
 
+> [!abstract]+ SiD · 分数恒等蒸馏一步生成
+>
+> **先读**　[[DDPM - 去噪扩散概率模型|DDPM]]（分数估计）
+>
+> **对照阅读**　[[DMD - 分布匹配蒸馏一步图像生成|DMD]]（分布匹配）
+>
+> **核心流程**
+>
+> ```text
+>        学生生成样本
+>             ↓
+>          前向加噪
+>             ↓
+>  用分数恒等式构造教师监督
+>             ↓
+>       更新一步生成器
+> ```
+>
+> **阅读重点**　无需原始训练集仍需教师模型提供分数，复现时要核算教师调用成本。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#5. 实验结果|实验 §5]] · [[#7. 局限与批判性评价|局限 §7]]
+
 ## 基本信息
 
 - **完整标题**：Score identity Distillation: Exponentially Fast Distillation of Pretrained Diffusion Models for One-Step Generation

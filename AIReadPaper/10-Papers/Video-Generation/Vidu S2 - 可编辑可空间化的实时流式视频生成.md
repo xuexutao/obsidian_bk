@@ -13,6 +13,28 @@ tags: [Video-Generation, RealTime, StreamingDiffusion, Avatar, VideoEditing, Spa
 
 # Vidu S2：可编辑、可空间化的实时流式视频生成
 
+> [!abstract]+ Vidu S2 · 可编辑可空间化的实时流式视频生成
+>
+> **系列脉络**　[[Vidu S1 - 语音控制的实时互动视频生成|Vidu S1]]（实时系统）
+>
+> **先读**　[[Self-Forcing - 弥合自回归视频扩散的训练推理鸿沟|Self-Forcing]]（自生成历史）
+>
+> **核心流程**
+>
+> ```text
+>       实时控制信号
+>            ↓
+>  数字人分支重放自身轨迹
+>            或
+>     编辑分支逐帧对齐
+>            ↓
+>      低延迟视频输出
+> ```
+>
+> **阅读重点**　数字人重点看身份和口型，编辑重点看原动作能否保留。两项指标不可互换。
+>
+> **按需跳读**　[[#3.2 方法：frame-aligned attention|方法 §3.2]] · [[#5. 实验与结果|实验 §5]] · [[#6. 局限与评价|局限 §6]]
+
 ## 基本信息
 
 - **论文正式名称**：Vidu S2: Real-Time Interactive, Editable, and Spatial Video Generation

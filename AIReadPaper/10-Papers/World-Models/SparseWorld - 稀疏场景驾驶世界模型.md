@@ -22,6 +22,28 @@ updated: 2026-10-16
 
 # SparseWorld：稀疏场景驾驶世界模型
 
+> [!abstract]+ SparseWorld · 稀疏场景驾驶世界模型
+>
+> **基础概念**　交通参与者与地图的稀疏锚点
+>
+> **对照阅读**　[[BEVWorld - 多模态BEV驾驶世界模拟器|BEVWorld]]（稠密鸟瞰表示）
+>
+> **核心流程**
+>
+> ```text
+>          驾驶场景
+>             ↓
+>  编码交通参与者与地图锚点
+>             ↓
+>        稀疏状态递推
+>             ↓
+>       预测多主体演化
+> ```
+>
+> **阅读重点**　检查突然出现的行人或地图外目标，观察固定锚点预算能否覆盖稀有事件。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#5. 实验结果|实验 §5]] · [[#8. 局限与 Future Work|局限 §8]]
+
 ## 基本信息
 
 - **作者与机构：** Ruoyu Wang、Jingke Wang、Yukai Ma、Yuehao Huang、Shuangming Lei、Guanglin Xu、Aixue Ye、Yong Liu；浙江大学与华为 2012 实验室。

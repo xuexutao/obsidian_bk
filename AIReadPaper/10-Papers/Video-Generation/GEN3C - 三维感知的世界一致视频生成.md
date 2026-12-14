@@ -33,6 +33,32 @@ code_commit: db2ffe12ced12ddafcec5e0422ee46ce8520746b
 
 # GEN3C：三维感知的世界一致视频生成
 
+> [!abstract]+ GEN3C · 三维感知的世界一致视频生成
+>
+> **技术依赖**　[[Stable Video Diffusion - 大规模潜视频扩散模型|Stable Video Diffusion]]（论文版） · [[Cosmos WFM - 物理AI世界基础模型平台|Cosmos WFM]]（发布版）
+>
+> **基础概念**　深度估计与相机投影
+>
+> **对照阅读**　[[Context as Memory - 历史上下文驱动的场景记忆|Context as Memory]]（直接检索旧帧）
+>
+> **核心流程**
+>
+> ```text
+>        输入视图与估计深度
+>                ↓
+>         构建时空几何缓存
+>                ↓
+>  按目标相机投影颜色、深度和空洞
+>                ↓
+>           视频模型补全
+> ```
+>
+> **阅读重点**　观察遮挡边缘的重影，判断深度误差如何经过投影进入新画面。
+>
+> **延伸阅读**　[[Lyra 1.0 - 视频扩散自蒸馏三维重建|Lyra 1.0]]（视频教师）
+>
+> **按需跳读**　[[#3. 输入、输出与总体数据流|方法 §3]] · [[#7. 主要实验与定量结果|实验 §7]] · [[#9. 局限、Future Work 与个人判断|局限 §9]]
+
 ## 1. 基本信息与一句话结论
 
 **论文全名**：*GEN3C: 3D-Informed World-Consistent Video Generation with Precise Camera Control*。论文发表于 CVPR 2025，作者来自 NVIDIA、University of Toronto 与 Vector Institute。官方全文见 [arXiv:2503.03751](https://arxiv.org/abs/2503.03751)，本地 PDF 为 `assets/GEN3C - 三维感知的世界一致视频生成/sources/paper.pdf`。

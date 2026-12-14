@@ -21,6 +21,30 @@ updated: 2026-10-16
 
 # Matrix-Game 1.0：动作可控游戏世界基础模型
 
+> [!abstract]+ Matrix-Game 1.0 · 动作可控游戏世界基础模型
+>
+> **先读**　[[DiT - 可扩展扩散Transformer|DiT]]（视频扩散）
+>
+> **对照阅读**　[[GameFactory - 生成式交互视频创建新游戏|GameFactory]]（动作迁移）
+>
+> **核心流程**
+>
+> ```text
+>      无标注游戏视频
+>            ↓
+>      预训练世界外观
+>            ↓
+>  用键鼠标注学习动作响应
+>            ↓
+>     生成可控游戏画面
+> ```
+>
+> **阅读重点**　在新场景固定相同操作，检查移动方向和响应延迟能否保持。
+>
+> **延伸阅读**　[[Matrix-Game 2.0 - 实时流式交互世界模型|Matrix-Game 2.0]]（系列后续）
+>
+> **按需跳读**　[[#4.1 Image-to-world 总体框架|方法 §4.1]] · [[#6. 实验结果|实验 §6]] · [[#7. 失败案例与局限|局限 §7]]
+
 ## 基本信息
 
 - **作者**：Yifan Zhang、Chunli Peng、Boyang Wang、Puyi Wang、Qingcheng Zhu、Fei Kang、Biao Jiang、Zedong Gao、Eric Li、Yang Liu、Yahui Zhou；Skywork AI

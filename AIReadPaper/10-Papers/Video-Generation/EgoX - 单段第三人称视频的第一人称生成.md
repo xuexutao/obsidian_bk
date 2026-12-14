@@ -26,6 +26,26 @@ source: "https://arxiv.org/abs/2512.08269"
 
 # EgoX：单段第三人称视频的第一人称生成
 
+> [!abstract]+ EgoX · 单段第三人称视频的第一人称生成
+>
+> **技术依赖**　[[Wan2.1 - 开源大规模视频生成基础模型|Wan2.1]]（视频修复底座）
+>
+> **核心流程**
+>
+> ```text
+>      第三人称视频
+>           ↓
+>   对齐单帧与视频深度
+>           ↓
+>  渲染第一人称点云先验
+>           ↓
+>      生成缺失画面
+> ```
+>
+> **阅读重点**　第三人称看不到的手部和遮挡区只能推断，单独检查接触细节。
+>
+> **按需跳读**　[[#3. 核心方法|方法 §3]] · [[#4.2 主要结果|实验 §4.2]] · [[#5. 局限与评价|局限 §5]]
+
 ## 1. 基本信息
 
 **论文全名**：*EgoX: Egocentric Video Generation from a Single Exocentric Video*。KAIST AI 与首尔国立大学合作（三人共同一作，Jaegul Choo 通讯），CVPR 2026 接收。官方全文见 [arXiv:2512.08269](https://arxiv.org/abs/2512.08269)，项目页 [keh0t0.github.io/EgoX](https://keh0t0.github.io/EgoX/)，本地 PDF 为 `assets/EgoX - 单段第三人称视频的第一人称生成/sources/paper.pdf`。
