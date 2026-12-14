@@ -18,12 +18,7 @@ VAULT_ROOT = Path(os.environ.get("VAULT_ROOT", str(WORKSPACE_ROOT.parent))).reso
 PORT = int(os.environ.get("PORT", "60051"))
 
 sys.path.insert(0, str(WORKSPACE_ROOT))
-sys.path.insert(0, str(WORKSPACE_ROOT.parent.parent / "tools"))
 import build_manifest as _bm  # noqa: E402
-try:
-    import sync_pptx as _sync_pptx  # noqa: E402
-except ImportError:
-    _sync_pptx = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
 
@@ -63,11 +58,7 @@ def get_live_manifest() -> dict[str, Any]:
     if cached_data is not None and now - _manifest_cache["t"] < MANIFEST_CACHE_TTL_SECONDS:
         return cached_data
 
-    if _sync_pptx is not None:
-        try:
-            _sync_pptx.sync_all_pptx_in_dir(VAULT_ROOT / "AIReadPaper")
-        except Exception as exc:
-            logger.warning("sync_pptx skipped: %s", exc)
+    # 打开页面或切回标签只读现有结果，PPT 由后台监听器在静默期结束后统一解析。
     tree, md_files, asset_map, _docs = _bm.build_tree_and_lists(str(VAULT_ROOT))
     data = {
         "vaultPath": str(VAULT_ROOT),

@@ -146,7 +146,7 @@ if __name__ == '__main__':
     import sys
     from pathlib import Path
     _tools_dir = os.path.join(os.path.dirname(VAULT_ROOT), 'tools')
-    if os.path.isdir(_tools_dir):
+    if os.environ.get("PPTX_ALREADY_SYNCED") != "1" and os.path.isdir(_tools_dir):
         sys.path.insert(0, _tools_dir)
         try:
             import sync_pptx
