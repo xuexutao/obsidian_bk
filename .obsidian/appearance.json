@@ -18,5 +18,6 @@
   "accentColor": "#b9cedf",
   "textFontFamily": "PingFang TC,Times New Roman,Arial",
   "baseFontSizeAction": true,
-  "interfaceFontFamily": "PingFang TC,Times New Roman,Arial"
+  "interfaceFontFamily": "PingFang TC,Times New Roman,Arial",
+  "showRibbon": true
 }
