@@ -84,4 +84,4 @@
 
 - `app.json`：使用 Markdown 链接（相对路径）、关闭可读行宽、显示行号、严格换行、Tab 为 4 空格、关闭拼写检查
 - `appearance.json`：主题 AnuPpuccin，正文字号 13，强调色 `#b9cedf`，中文字体 PingFang TC；启用 CSS 片段：colored-text、tag-pills、center-images、workbuddy-reading 等 10 个
-- `.gitignore`：忽略 `workspace.json`、`.DS_Store`、所有 PDF 与 PPTX 原件（PPTX 通过 `tools/sync_pptx.py` 拆包存入 `assets/*_pptx/`），而 `.obsidian/plugins/*/data.json` 是纳入版本库的
+- `.gitignore`：忽略 `workspace.json`、`.DS_Store`、所有 PDF 与 PPTX 原件（PPTX 通过 `tools/pptx/sync_pptx.py` 拆包存入 `assets/*_pptx/`），而 `.obsidian/plugins/*/data.json` 是纳入版本库的

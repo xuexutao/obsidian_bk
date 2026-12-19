@@ -168,7 +168,7 @@ if __name__ == '__main__':
     if os.environ.get("PPTX_ALREADY_SYNCED") != "1" and os.path.isdir(_tools_dir):
         sys.path.insert(0, _tools_dir)
         try:
-            import sync_pptx
+            from pptx import sync_pptx
             sync_pptx.sync_all_pptx_in_dir(Path(VAULT_ROOT) / 'AIReadPaper')
         except Exception as error:
             raise RuntimeError('PPT 同步失败，保留原索引') from error
